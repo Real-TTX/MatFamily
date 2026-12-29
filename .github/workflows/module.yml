@@ -1,0 +1,90 @@
+name: module
+
+# The packages MatFamily.Domain, MatFamily.Web (the product) and MatFamily.CloudModule (the adapter for MatCloud) with ONE version (MatFamilyModuleVersion in
+# Directory.Build.props), the module MatCloud takes by version (docs/CLOUD-MODULE.md). Every run builds the adapter against MatCloud's contract MatCloud.Modules
+# (GitHub Packages) and runs the tests. It publishes by hand only, from main: a version that is not published yet, its commit tagged MatFamily.Module/v<version>.
+# A change of the module without a new version fails: a published version never changes.
+
+on:
+  pull_request:
+    branches: [main, dev]
+    paths: ['src/MatFamily.Domain/**', 'src/MatFamily.Web/**', 'src/MatFamily.CloudModule/**', 'tests/**', 'Directory.Build.props', 'nuget.config', 'global.json', '.github/workflows/module.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write   # the tag of a published version
+  packages: write   # GitHub Packages (and read: MatCloud.Modules)
+
+jobs:
+  module:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: matfamily
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      NUGET_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test
+        env:
+          MATFAMILY_TEST_DB: Host=localhost;Port=5432;Username=postgres;Password=matfamily
+        run: dotnet test MatFamily.slnx -c Release --logger GitHubActions
+
+      - name: Pack
+        run: |
+          dotnet pack src/MatFamily.Domain/MatFamily.Domain.csproj -c Release -o out
+          dotnet pack src/MatFamily.Web/MatFamily.Web.csproj -c Release -o out
+          dotnet pack src/MatFamily.CloudModule/MatFamily.CloudModule.csproj -c Release -o out
+
+      - name: Version
+        id: ver
+        shell: bash
+        run: |
+          v=$(dotnet msbuild src/MatFamily.Web/MatFamily.Web.csproj -getProperty:Version | tr -d '[:space:]')
+          tag="MatFamily.Module/v$v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            if git diff --quiet "$tag" HEAD -- src/MatFamily.Domain src/MatFamily.Web src/MatFamily.CloudModule; then
+              echo "published=yes" >> "$GITHUB_OUTPUT"
+            else
+              echo "::error::the module changed since $tag: raise MatFamilyModuleVersion in Directory.Build.props (a published version never changes)."
+              exit 1
+            fi
+          else
+            echo "published=no" >> "$GITHUB_OUTPUT"
+          fi
+          printf '### MatFamily module\n\n- version: `%s`\n' "$v" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish to GitHub Packages and tag
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'main' && steps.ver.outputs.published == 'no'
+        shell: bash
+        run: |
+          for p in MatFamily.Domain MatFamily.Web MatFamily.CloudModule; do
+            dotnet nuget push "out/$p.${{ steps.ver.outputs.version }}.nupkg" \
+              --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" \
+              --api-key "${{ secrets.GITHUB_TOKEN }}" --skip-duplicate
+          done
+          git tag "${{ steps.ver.outputs.tag }}" "$GITHUB_SHA"
+          git push origin "refs/tags/${{ steps.ver.outputs.tag }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MatFamily.Module
+          path: out/*.nupkg

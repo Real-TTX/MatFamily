@@ -24,7 +24,7 @@ namespace MatFamily.Api;
 public static class AppsApi
 {
     /// <summary>The rate limit of the calls: per token.</summary>
-    public const string CallPolicy = "apps";
+    public const string CallPolicy = "matfamily-apps";
 
     /// <summary>The photos of a post in one request.</summary>
     public const long MaxUpload = 60L * 1024 * 1024;
@@ -321,7 +321,7 @@ public static class AppsApi
         => await board.FindAsync(Family(http), id, http.RequestAborted) is { } post ? Ok(Records.Of(Family(http), post), status) : Fail(ApiFailure.NotFound());
 
     private static InviteRecord Invitation(Invite i, string root, LinkGenerator links)
-        => new(i.Id, root + links.GetPathByPage("/Join", values: new { token = i.Token }), Records.Name(i.Role), i.MemberId, i.ExpiresDate);
+        => new(i.Id, root + links.GetPathByPage("/Family/Join", values: new { token = i.Token }), Records.Name(i.Role), i.MemberId, i.ExpiresDate);
 
     /// <summary>The address of the installation: the one it is reached at from outside, else the one of the request.</summary>
     internal static async Task<string> RootAsync(HttpContext http, IFamilyHost host)

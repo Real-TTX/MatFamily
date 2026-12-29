@@ -58,6 +58,8 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Restore
+        env:
+          NUGET_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # MatCloud.Modules (nuget.config)
         run: dotnet restore MatFamily.slnx
 
       - name: Build

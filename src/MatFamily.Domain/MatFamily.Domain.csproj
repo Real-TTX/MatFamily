@@ -4,6 +4,10 @@
   <PropertyGroup>
     <RootNamespace>MatFamily.Domain</RootNamespace>
     <AssemblyName>MatFamily.Domain</AssemblyName>
+    <Version>$(MatFamilyModuleVersion)</Version>
+    <IsPackable>true</IsPackable>
+    <PackageId>$(AssemblyName)</PackageId>
+    <RepositoryUrl>https://github.com/Real-TTX/MatFamily</RepositoryUrl>
     <IsAotCompatible>true</IsAotCompatible>
     <IsTrimmable>true</IsTrimmable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

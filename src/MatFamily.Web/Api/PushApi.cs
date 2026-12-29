@@ -59,7 +59,7 @@ public static partial class PushApi
         changes.MapPost("/test", async (CurrentPerson me, MatFamilyDb db, PushService push, LinkGenerator links, HttpContext http) =>
         {
             var badge = await NotificationService.DueCountAsync(db, me.RequiredId, me.Today);
-            var page = links.GetPathByPage(http, "/Account/Notifications")!;
+            var page = links.GetPathByPage(http, "/Family/Account/Notifications")!;
             var sent = await push.SendAsync(me.RequiredId, () => new PushPayload(Text.T("Notify.Test.Title"), Text.T("Notify.Test.Text"), page, "test", badge));
             return Results.Json(new { sent });
         });

@@ -21,7 +21,7 @@ public abstract class FamilyPageModel : AppPageModel
         Me.Tab = Request.Headers[LiveService.TabHeader].ToString();
         if (await HttpContext.RequestServices.GetRequiredService<CircleService>().ContextAsync(ct: HttpContext.RequestAborted) is not { } family)
         {
-            context.Result = RedirectToPage("/Circle/New");
+            context.Result = RedirectToPage("/Family/Circle/New");
             return;
         }
 

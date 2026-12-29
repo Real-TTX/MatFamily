@@ -1,13 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <!-- The product MatFamily (MatDesign docs/PRODUCT-MODULES.md): its data (MatFamilyDb, schema matfamily, its own migrations), its business layer, its pages, the app API,
-       its texts and scripts – a Razor class library hosted by the standalone MatFamily (src/MatFamily), later by MatCloud too. It knows the domain, EF Core and ASP.NET Core and its own seam IFamilyHost; never MatCloud, never the standalone shell. -->
+       its texts and scripts – a Razor class library hosted by the standalone MatFamily (src/MatFamily), and by MatCloud (through MatFamily.CloudModule, as a package). It knows the domain, EF Core and ASP.NET Core and its own seam IFamilyHost; never MatCloud, never the standalone shell. -->
   <PropertyGroup>
     <RootNamespace>MatFamily</RootNamespace>
     <AssemblyName>MatFamily.Web</AssemblyName>
     <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
-    <Version>$(MatFamilyMajor).$(MatFamilyMinor).$(BuildNumber)</Version>
-    <IsPackable>false</IsPackable>
+    <Version>$(MatFamilyModuleVersion)</Version>
+    <IsPackable>true</IsPackable>
     <PackageId>$(AssemblyName)</PackageId>
     <RepositoryUrl>https://github.com/Real-TTX/MatFamily</RepositoryUrl>
     <GenerateEmbeddedFilesManifest>false</GenerateEmbeddedFilesManifest>

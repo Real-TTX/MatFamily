@@ -11,4 +11,10 @@ public sealed class FamilyAddresses
 
     /// <summary>The calendar address, followed by the key of the member and <c>.ics</c>: <c>/calendar</c>.</summary>
     public string Feed { get; set; } = "/calendar/feed";
+
+    /// <summary>
+    /// The service worker that shows MatFamily's notifications, when the host's own does not: it is registered for MatFamily's pages only (the base path). Null in the
+    /// standalone MatFamily: its one worker does it.
+    /// </summary>
+    public string? Worker { get; set; }
 }

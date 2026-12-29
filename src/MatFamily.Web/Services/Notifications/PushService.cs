@@ -23,6 +23,8 @@ public sealed record PushPayload(string Title, string Body, string Url, string T
 /// </summary>
 public sealed class PushService(MatFamilyDb db, IHttpClientFactory http, Hosting.IFamilyHost host, ILogger<PushService> logger)
 {
+    public const string HttpClientName = "matfamily-push";
+
     private static readonly SemaphoreSlim KeyGate = new(1, 1);
 
     private static readonly string[] PushHosts = ["fcm.googleapis.com", "android.googleapis.com", "updates.push.services.mozilla.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"];
@@ -48,7 +50,7 @@ public sealed class PushService(MatFamilyDb db, IHttpClientFactory http, Hosting
 
         var language = await db.People.Where(u => u.Id == userId).Select(u => u.Language).FirstOrDefaultAsync(ct);
         var (publicKey, privateKey, subject) = await KeysAsync(ct);
-        var client = new PushServiceClient(http.CreateClient("push"))
+        var client = new PushServiceClient(http.CreateClient(HttpClientName))
         {
             DefaultAuthentication = new VapidAuthentication(publicKey, privateKey) { Subject = subject },
         };

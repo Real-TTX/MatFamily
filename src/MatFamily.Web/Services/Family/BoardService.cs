@@ -50,7 +50,7 @@ public sealed class BoardService(MatFamilyDb db, PhotoService photos)
         var post = new Post { CircleId = family.CircleId, AuthorId = family.Me.Id, Text = words };
         foreach (var bytes in pictures)
         {
-            var photo = photos.Make(family, bytes);
+            var photo = await photos.MakeAsync(family, bytes, post.Photos.Sum(p => p.Size), ct);
             if (!photo.Ok)
             {
                 return photo.Problem!;

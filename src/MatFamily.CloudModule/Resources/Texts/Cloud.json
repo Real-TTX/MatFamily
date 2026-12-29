@@ -1,0 +1,9 @@
+{
+  "Cloud.Menu": { "en": "Family", "de": "Familie" },
+  "Cloud.Data.Title": { "en": "Your data", "de": "Deine Daten" },
+  "Cloud.Data.Text": { "en": "Your circles with everything you wrote in them, as one JSON file.", "de": "Deine Kreise mit allem, was du darin geschrieben hast, als eine JSON-Datei." },
+  "Cloud.Data.Download": { "en": "Download", "de": "Herunterladen" },
+  "Cloud.Data.Delete": { "en": "Delete", "de": "Löschen" },
+  "Cloud.Data.DeleteText": { "en": "A circle with other members stays with them; one without others goes with everything in it.", "de": "Ein Kreis mit weiteren Mitgliedern bleibt bei ihnen, einer ohne andere wird mit allem darin gelöscht." },
+  "Cloud.Data.DeleteLink": { "en": "Go to storage", "de": "Zum Speicher" }
+}

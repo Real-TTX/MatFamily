@@ -1,0 +1,100 @@
+@page "/Home"
+@model HomePageModel
+@{
+    Layout = "_MatFamilyLayout";
+    ViewData["Title"] = L["Home.Title"].Value;
+    ViewData["PageSub"] = Dates.Long(Model.Today);
+    var d = Model.Data;
+    var edit = Model.Family.CanEdit;
+}
+@section TopActions {
+    @if (edit)
+    {
+        <button type="button" class="mat-btn mat-btn--primary mat-btn--icon" data-menu-toggle="mf-new" aria-haspopup="menu" aria-expanded="false" aria-label="@L["Common.New"]" data-tip="@L["Common.New"]">@Ui.Icon("plus")</button>
+    }
+}
+@if (edit)
+{
+    <div class="mat-menu" id="mf-new" role="menu" aria-label="@L["Common.New"]" hidden>
+        <a class="mat-menu__item" role="menuitem" asp-page="/Family/Calendar/Edit">@Ui.Icon("calendar")<span>@L["Calendar.New"]</span></a>
+        @foreach (var list in d.Lists.Take(5))
+        {
+            <a class="mat-menu__item" role="menuitem" asp-page="/Family/Lists/View" asp-route-id="@list.Id" asp-fragment="add">@Ui.Icon(FamilyText.KindIcon(list.Kind))<span>@list.Name</span></a>
+        }
+        <a class="mat-menu__item" role="menuitem" asp-page="/Family/Meals/Edit">@Ui.Icon("utensils")<span>@L["Meals.New"]</span></a>
+        <a class="mat-menu__item" role="menuitem" asp-page="/Family/Board/New">@Ui.Icon("message")<span>@L["Board.New"]</span></a>
+    </div>
+}
+
+<div class="mat-cols" id="home" data-mf-region>
+    <div class="mat-col-12 mat-col-lg-7 mf-stack">
+        <section class="mat-card">
+            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("calendar-today")@L["Common.Date.Today"]</h2><a class="mf-more" asp-page="/Family/Calendar/Index">@L["Calendar.Title"]</a></div>
+            @if (d.Now.Count == 0)
+            {
+                <p class="mat-card__body mat-muted">@L["Home.NothingToday"]</p>
+            }
+            else
+            {
+                <partial name="_Occurrences" model="new OccurrenceList(Model.Family, d.Now, d.Today, false)" />
+            }
+        </section>
+
+        @if (d.Tasks.Count > 0)
+        {
+            <section class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("list-checks")@L["Home.Tasks"]</h2></div>
+                <form method="post" asp-page="/Family/Lists/View" asp-page-handler="Check" asp-route-returnUrl="@Model.Here" data-mf-live data-mf-many>
+                    <ul class="mat-itemlist" aria-label="@L["Home.Tasks"]">
+                        @foreach (var item in d.Tasks)
+                        {
+                            <partial name="_Item" model="new ItemRow(Model.Family, item, d.Today, ShowList: true, Model.Here)" />
+                        }
+                    </ul>
+                </form>
+            </section>
+        }
+
+        @if (d.Soon.Count > 0)
+        {
+            <section class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("calendar-days")@L["Home.Soon"]</h2></div>
+                <partial name="_Occurrences" model="new OccurrenceList(Model.Family, d.Soon, d.Today, true)" />
+            </section>
+        }
+    </div>
+
+    <div class="mat-col-12 mat-col-lg-5 mf-stack">
+        <section class="mat-card">
+            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("utensils")@L["Home.Food"]</h2><a class="mf-more" asp-page="/Family/Meals/Index">@L["Meals.Title"]</a></div>
+            @if (d.Meals.Count == 0)
+            {
+                <div class="mat-card__body mf-row">
+                    <span class="mat-muted">@L["Home.NoMeal"]</span>
+                    @if (edit)
+                    {
+                        <a class="mat-btn mat-btn--secondary mat-btn--sm" asp-page="/Family/Meals/Edit" asp-route-date="@Dates.Iso(d.Today)">@Ui.Icon("plus")<span>@L["Meals.New"]</span></a>
+                    }
+                </div>
+            }
+            else
+            {
+                <partial name="_Meals" model="new MealRows(d.Meals, edit)" />
+            }
+        </section>
+
+        <section class="mat-card">
+            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("list")@L["Lists.Title"]</h2><a class="mf-more" asp-page="/Family/Lists/Index">@L["Common.All"]</a></div>
+            <partial name="_Lists" model="d.Lists" />
+        </section>
+
+        @foreach (var post in d.Posts)
+        {
+            <partial name="_Post" model="new PostView(Model.Family, post, Model.Zone, Model.Here, Full: false)" />
+        }
+        @if (d.Posts.Count > 0)
+        {
+            <a class="mat-btn mat-btn--ghost mf-self-start" asp-page="/Family/Board/Index">@Ui.Icon("message")<span>@L["Home.AllPosts"]</span></a>
+        }
+    </div>
+</div>
