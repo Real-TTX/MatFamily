@@ -21,11 +21,9 @@ feature of its own: what the family can do is written in `MatFamily.Web` and wor
 ## Version and packages
 
 `MatFamilyModuleVersion` (`Directory.Build.props`) is the version of the three packages `MatFamily.Domain`, `MatFamily.Web` and `MatFamily.CloudModule`; a published version never changes.
-`.github/workflows/module.yml` tests, packs and publishes them to GitHub Packages. MatCloud takes them with its own `MatFamilyModuleVersion`.
+`.github/workflows/module.yml` tests, packs and publishes them to GitHub Packages with a push to `dev` or `main`. MatCloud takes them with its own `MatFamilyModuleVersion`.
 
 Restoring needs `MatCloud.Modules` from GitHub Packages: `NUGET_AUTH_TOKEN` with `read:packages` (`nuget.config`). The standalone image needs none of it.
-
-**Open**: this repository is private, MatCloud is public. MatCloud's build can only take the packages when it is allowed to read them.
 
 ## Tests
 

@@ -2,10 +2,13 @@ name: module
 
 # The packages MatFamily.Domain, MatFamily.Web (the product) and MatFamily.CloudModule (the adapter for MatCloud) with ONE version (MatFamilyModuleVersion in
 # Directory.Build.props), the module MatCloud takes by version (docs/CLOUD-MODULE.md). Every run builds the adapter against MatCloud's contract MatCloud.Modules
-# (GitHub Packages) and runs the tests. It publishes by hand only, from main: a version that is not published yet, its commit tagged MatFamily.Module/v<version>.
+# (GitHub Packages) and runs the tests. A push to dev or main publishes a version that is not published yet and tags its commit MatFamily.Module/v<version>.
 # A change of the module without a new version fails: a published version never changes.
 
 on:
+  push:
+    branches: [main, dev]
+    paths: ['src/MatFamily.Domain/**', 'src/MatFamily.Web/**', 'src/MatFamily.CloudModule/**', 'tests/**', 'Directory.Build.props', 'nuget.config', 'global.json', '.github/workflows/module.yml']
   pull_request:
     branches: [main, dev]
     paths: ['src/MatFamily.Domain/**', 'src/MatFamily.Web/**', 'src/MatFamily.CloudModule/**', 'tests/**', 'Directory.Build.props', 'nuget.config', 'global.json', '.github/workflows/module.yml']
@@ -73,7 +76,7 @@ jobs:
           printf '### MatFamily module\n\n- version: `%s`\n' "$v" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish to GitHub Packages and tag
-        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'main' && steps.ver.outputs.published == 'no'
+        if: github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'dev') && steps.ver.outputs.published == 'no'
         shell: bash
         run: |
           for p in MatFamily.Domain MatFamily.Web MatFamily.CloudModule; do
