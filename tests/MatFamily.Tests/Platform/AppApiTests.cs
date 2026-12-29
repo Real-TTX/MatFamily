@@ -81,6 +81,9 @@ public sealed class AppApiTests(MatFamilyFactory site) : IClassFixture<MatFamily
         var list = await SendAsync(app, HttpMethod.Post, $"{circle}/lists/{shopping}/items", new { text = "2 l Milch\nBrot" }, HttpStatusCode.Created);
         var milk = list["items"]!.AsArray().Single(i => (string)i!["text"]! == "Milch")!;
         Assert.Equal("2 l", (string)milk["quantity"]!);
+        Assert.Equal(2, list["added"]!.AsArray().Count);
+        list = await SendAsync(app, HttpMethod.Post, $"{circle}/lists/{shopping}/items", new { text = "1 l Milch" }, HttpStatusCode.Created);
+        Assert.Equal((long)milk["id"]!, (long)Assert.Single(list["added"]!.AsArray())!);
         Assert.True((bool)(await SendAsync(app, HttpMethod.Post, $"{circle}/items/{(long)milk["id"]!}/check", new { done = true }))["done"]!);
         list = await SendAsync(app, HttpMethod.Post, $"{circle}/lists/{shopping}/clear", new { });
         Assert.Equal("Brot", (string)Assert.Single(list["items"]!.AsArray())!["text"]!);

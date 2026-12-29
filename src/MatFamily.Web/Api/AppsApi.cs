@@ -177,7 +177,7 @@ public static class AppsApi
         circle.MapPost("lists/{id:long}/items", (long id, HttpContext http, ListService lists) => WithBodyAsync(http, async b =>
         {
             var added = await lists.AddAsync(Family(http), id, b.Text("text"), http.RequestAborted);
-            return added.Ok ? await ListAsync(id, http, lists, StatusCodes.Status201Created) : Fail(added.Problem!);
+            return added.Ok ? await ListAsync(id, http, lists, StatusCodes.Status201Created, [.. added.Value!.Select(i => i.Id)]) : Fail(added.Problem!);
         }));
         circle.MapPost("lists/{id:long}/clear", async (long id, HttpContext http, ListService lists) =>
         {
@@ -306,7 +306,7 @@ public static class AppsApi
         }
     }
 
-    private static async Task<IResult> ListAsync(long id, HttpContext http, ListService lists, int status = StatusCodes.Status200OK)
+    private static async Task<IResult> ListAsync(long id, HttpContext http, ListService lists, int status = StatusCodes.Status200OK, IReadOnlyList<long>? added = null)
     {
         if (await lists.FindAsync(Family(http), id, http.RequestAborted) is not { } list)
         {
@@ -314,7 +314,7 @@ public static class AppsApi
         }
 
         var items = await lists.ItemsAsync(Family(http), list, http.RequestAborted);
-        return Ok(new ListDetail(Records.Of(new ListInfo(list.Id, list.Name, list.Kind, list.Color, items.Count(i => !i.IsDone), items.Count(i => i.IsDone))), [.. items.Select(Records.Of)]), status);
+        return Ok(new ListDetail(Records.Of(new ListInfo(list.Id, list.Name, list.Kind, list.Color, items.Count(i => !i.IsDone), items.Count(i => i.IsDone))), [.. items.Select(Records.Of)], added), status);
     }
 
     private static async Task<IResult> PostAsync(long id, HttpContext http, BoardService board, int status = StatusCodes.Status200OK)

@@ -61,7 +61,7 @@ Everything else belongs to a circle, `circles/{circle}/…`:
 | `DELETE events/{id}` | `date`, `scope` | 204 |
 | `GET lists`, `GET lists/{id}` | | the lists; `{ list, items[] }` |
 | `POST lists`, `PUT`/`DELETE lists/{id}` | `name`, `kind` (`shopping`, `tasks`, `other`), `color` | the list |
-| `POST lists/{id}/items` | `text` (one entry per line, "2 l Milch") | the list with its items |
+| `POST lists/{id}/items` | `text` (one entry per line, "2 l Milch") | the list with its items; `added`: the ids of the entries that are new or were raised |
 | `POST lists/{id}/clear` | | removes what is checked, answers the list with its items |
 | `GET tasks` | `to`, `mine` | what is due until then |
 | `PUT`/`DELETE items/{id}` | `text`, `quantity`, `aisle`, `notes`, `assignee`, `due`, `dueTime`, `rule` | the entry |

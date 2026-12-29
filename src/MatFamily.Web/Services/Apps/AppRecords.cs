@@ -47,7 +47,8 @@ public sealed record ListRecord(long Id, string Name, string Kind, string Color,
 public sealed record ItemRecord(
     long Id, long ListId, string Text, string? Quantity, int Aisle, string? AisleName, string? Notes, long? Assignee, string? Due, string? DueTime, string? Rule, string? RuleText, bool Done, DateTime? DoneAt);
 
-public sealed record ListDetail(ListRecord List, IReadOnlyList<ItemRecord> Items);
+/// <param name="Added">After adding: the ids of the entries that are new or were raised.</param>
+public sealed record ListDetail(ListRecord List, IReadOnlyList<ItemRecord> Items, IReadOnlyList<long>? Added = null);
 
 public sealed record RecipeRecord(long Id, string Name, int Servings, int? Minutes, bool Favorite, long? Photo);
 
