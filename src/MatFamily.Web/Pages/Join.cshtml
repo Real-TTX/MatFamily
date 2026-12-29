@@ -1,0 +1,22 @@
+@page "/Join/{token:guid}"
+@model JoinModel
+@{
+    Layout = "_MatFamilyLayout";
+    ViewData["Title"] = L["Join.Title"].Value;
+    ViewData["Width"] = "narrow";
+}
+<div class="mat-card">
+    @if (Model.Invite is { } i)
+    {
+        <form method="post" class="mat-card__body mf-join">
+            <span class="mat-empty__icon">@Ui.Icon("users")</span>
+            <h2>@i.CircleName</h2>
+            <p>@(i.InvitedBy is null ? L["Join.Text"] : L["Join.TextBy", i.InvitedBy])@(i.MemberName is null ? "" : " " + L["Join.As", i.MemberName].Value)</p>
+            <button type="submit" class="mat-btn mat-btn--primary mat-btn--lg">@Ui.Icon("check")<span>@L["Join.Yes"]</span></button>
+        </form>
+    }
+    else
+    {
+        <partial name="_FamilyEmpty" model="@(new EmptyStateModel(First: true, Icon: "clock", Title: L["Invites.Ended"], Text: L["Join.EndedText"], ActionUrl: null))" />
+    }
+</div>

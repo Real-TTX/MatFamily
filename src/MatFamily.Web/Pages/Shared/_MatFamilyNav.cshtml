@@ -1,0 +1,53 @@
+@inject CircleService Circles
+@inject CurrentPerson Me
+@*
+    MatFamily's menu (SHELL-01 … SHELL-19): the areas of the circle, and the person's other circles to change to. A host draws it in its menu (the standalone MatFamily in
+    its panel "family"); every address comes from Url.Page, so it follows the base path of MatFamily's pages.
+*@
+@{
+    var path = (Context.Request.PathBase + Context.Request.Path).Value ?? "/";
+    var circles = await Circles.ListAsync();
+    var family = await Circles.ContextAsync();
+
+    bool Under(string page)
+    {
+        var prefix = (Url.Page(page) ?? "/").Replace("/Index", string.Empty, StringComparison.Ordinal);
+        return path.Equals(prefix, StringComparison.OrdinalIgnoreCase) || path.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    var items = new (string Page, string Icon, string Text)[]
+    {
+        ("/Home", "home", L["Home.Title"].Value),
+        ("/Calendar/Index", "calendar", L["Calendar.Title"].Value),
+        ("/Lists/Index", "list-checks", L["Lists.Title"].Value),
+        ("/Meals/Index", "utensils", L["Meals.Title"].Value),
+        ("/Recipes/Index", "chef", L["Recipes.Title"].Value),
+        ("/Board/Index", "message", L["Board.Title"].Value),
+        ("/Circle/Index", "users", L["Circle.Title"].Value),
+    };
+}
+<ul class="mat-nav__list">
+    @if (family is not null)
+    {
+        <li class="mat-nav__group" role="presentation">@family.Circle.Name</li>
+        @foreach (var (page, icon, text) in items)
+        {
+            var active = Under(page);
+            <li><a class="mat-nav__item @(active ? "is-active" : "")" href="@Url.Page(page)" aria-current="@(active ? "page" : null)">@Ui.Icon(icon)<span>@text</span></a></li>
+        }
+    }
+
+    <li class="mat-nav__group mat-nav__group--action" role="presentation">
+        <span class="mat-nav__group-title">@L[circles.Count > 1 ? "Circle.Others" : "Circle.Circles"]</span>
+        <a class="mat-nav__group-action" href="@Url.Page("/Circle/New")" aria-label="@L["Circle.New"]" title="@L["Circle.New"]">@Ui.Icon("plus")</a>
+    </li>
+    @foreach (var c in circles.Where(c => c.Id != family?.CircleId))
+    {
+        <li>
+            <form method="post" action="@Url.Page("/Circle/New", "Switch", new { id = c.Id })">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="mat-nav__item mf-nav-switch">@Ui.Icon("home", null, c.Color)<span>@c.Name</span></button>
+            </form>
+        </li>
+    }
+</ul>

@@ -1,0 +1,16 @@
+@model IngredientRows
+<ul class="mat-itemlist mat-itemlist--compact mf-ingredients" id="Lines">
+    @foreach (var line in Model.Lines)
+    {
+        <li class="mat-item">
+            @if (Model.CanChoose)
+            {
+                <label class="mat-item__main"><span class="mat-item__lead"><input class="mat-item__check" type="checkbox" name="Lines" value="@line" checked="@Model.Chosen.Contains(line)" /></span><span class="mat-item__body"><span class="mat-item__title">@line</span></span></label>
+            }
+            else
+            {
+                <div class="mat-item__main"><span class="mat-item__body"><span class="mat-item__title">@line</span></span></div>
+            }
+        </li>
+    }
+</ul>

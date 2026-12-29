@@ -1,0 +1,11 @@
+@model PhotoChoice
+@{
+    var error = ViewData.ModelState.TryGetValue("Photos", out var state) ? state.Errors.FirstOrDefault()?.ErrorMessage : null;
+}
+<div class="mat-field mat-field--full @(error is null ? "" : "is-invalid")">
+    <label class="mat-label" for="Photos">@Model.Label <span class="mat-opt">(@L["Common.Optional"])</span></label>
+    <div class="mat-upload" data-upload data-max-size="60MB" data-max-files="@Model.Max" data-paste>
+        <input class="mat-upload__input" type="file" id="Photos" name="Photos" accept="image/*" multiple="@(Model.Max > 1)" data-mf-photos aria-describedby="Photos-error" />
+    </div>
+    <span class="mat-error" id="Photos-error" aria-live="polite">@error</span>
+</div>

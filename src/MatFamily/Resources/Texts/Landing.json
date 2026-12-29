@@ -1,0 +1,21 @@
+{
+  "Landing.Description": { "en": "MatFamily – calendar, lists, meals and photos for the whole family.", "de": "MatFamily – Kalender, Listen, Essensplan und Fotos für die ganze Familie." },
+  "Landing.Lead": { "en": "Everything the family needs to know, in one place.", "de": "Alles, was die Familie wissen muss, an einem Ort." },
+  "Landing.Register": { "en": "Register for free", "de": "Kostenlos registrieren" },
+  "Landing.Features": { "en": "Features", "de": "Funktionen" },
+  "Errors.Home": { "en": "To the start page", "de": "Zur Startseite" },
+  "Errors.General.Title": { "en": "Something went wrong", "de": "Etwas ist schiefgegangen" },
+  "Errors.General.Text": { "en": "Please try again in a moment.", "de": "Bitte versuche es gleich noch einmal." },
+  "Errors.NotFound.Title": { "en": "Not found", "de": "Nicht gefunden" },
+  "Errors.NotFound.Text": { "en": "This page does not exist, or it belongs to somebody else.", "de": "Diese Seite gibt es nicht, oder sie gehört jemand anderem." },
+  "Errors.Forbidden.Title": { "en": "No access", "de": "Kein Zugriff" },
+  "Errors.Forbidden.Text": { "en": "You lack the permission for this.", "de": "Dafür fehlt die Berechtigung." },
+  "Errors.BadRequest.Title": { "en": "Invalid request", "de": "Ungültige Anfrage" },
+  "Errors.BadRequest.Text": { "en": "Please reload the page and try again.", "de": "Bitte lade die Seite neu und versuche es noch einmal." },
+  "Errors.TooMany.Title": { "en": "Too many requests", "de": "Zu viele Anfragen" },
+  "Errors.TooMany.Text": { "en": "Please wait a moment.", "de": "Bitte einen Moment warten." },
+  "Landing.Calendar": { "en": "Everyone has a colour. Who has what when, with reminders and birthdays.", "de": "Jeder hat eine Farbe. Wer wann was hat, mit Erinnerungen und Geburtstagen." },
+  "Landing.Lists": { "en": "Shopping sorted by the sections of the shop, tasks for each person.", "de": "Der Einkauf nach Abteilungen sortiert, Aufgaben für jede Person." },
+  "Landing.Meals": { "en": "Plan the week, collect recipes, and put the ingredients on the list.", "de": "Die Woche planen, Rezepte sammeln und die Zutaten auf die Liste setzen." },
+  "Landing.Board": { "en": "Photos and messages that only the family sees.", "de": "Fotos und Nachrichten, die nur die Familie sieht." }
+}

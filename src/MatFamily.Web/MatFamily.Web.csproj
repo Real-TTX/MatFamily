@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The product MatFamily (MatDesign docs/PRODUCT-MODULES.md): its data (MatFamilyDb, schema matfamily, its own migrations), its business layer, its pages, the app API,
+       its texts and scripts – a Razor class library hosted by the standalone MatFamily (src/MatFamily), later by MatCloud too. It knows the domain, EF Core and ASP.NET Core and its own seam IFamilyHost; never MatCloud, never the standalone shell. -->
+  <PropertyGroup>
+    <RootNamespace>MatFamily</RootNamespace>
+    <AssemblyName>MatFamily.Web</AssemblyName>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <Version>$(MatFamilyMajor).$(MatFamilyMinor).$(BuildNumber)</Version>
+    <IsPackable>false</IsPackable>
+    <PackageId>$(AssemblyName)</PackageId>
+    <RepositoryUrl>https://github.com/Real-TTX/MatFamily</RepositoryUrl>
+    <GenerateEmbeddedFilesManifest>false</GenerateEmbeddedFilesManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Lib.Net.Http.WebPush" Version="3.3.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.*" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.*" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.*" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.*">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- The rules without a database (src/MatFamily.Domain). -->
+  <ItemGroup>
+    <ProjectReference Include="..\MatFamily.Domain\MatFamily.Domain.csproj" />
+    <Using Include="MatFamily.Domain.Texts.Dates" Alias="Dates" />
+  </ItemGroup>
+
+  <!-- The implicit usings of the web SDK (a Razor class library has only those of the base library). -->
+  <ItemGroup>
+    <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.AspNetCore.Routing" />
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+    <Using Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MatFamily.Tests" />
+    <EmbeddedResource Include="Resources\Texts\*.json" />
+    <EmbeddedResource Include="Resources\app-icons.svg" LogicalName="MatFamily.Web.app-icons.svg" />
+  </ItemGroup>
+
+</Project>

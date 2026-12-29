@@ -1,0 +1,7 @@
+{
+  "name": "matfamily-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node run.mjs", "seed": "node seed.mjs", "shots": "node shots.mjs" },
+  "dependencies": { "playwright-core": "^1.61.0" }
+}

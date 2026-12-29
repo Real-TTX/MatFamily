@@ -1,0 +1,32 @@
+@page "/"
+@model MatFamily.Pages.IndexModel
+@{
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = Ui.AppName;
+    ViewData["Index"] = true;
+    ViewData["AuthClass"] = "mf-landing";
+    var parts = new (string Icon, string Key)[] { ("calendar", "Calendar"), ("list-checks", "Lists"), ("utensils", "Meals"), ("message", "Board") };
+}
+
+<section class="mf-hero">
+    @Ui.Logo("lg")
+    <h1>MatFamily</h1>
+    <p class="mf-hero__lead">@L["Landing.Lead"]</p>
+    <div class="mat-btn-row mat-btn-row--plain mf-hero__actions">
+        @if (Model.RegistrationOpen)
+        {
+            <a class="mat-btn mat-btn--primary mat-btn--lg" href="/Account/Register">@Ui.Icon("rocket")<span>@L["Landing.Register"]</span></a>
+        }
+        <a class="mat-btn mat-btn--secondary mat-btn--lg" href="/Account/Login">@Ui.Icon("login")<span>@L["Account.Login.Title"]</span></a>
+    </div>
+</section>
+
+<section class="mf-features" aria-label="@L["Landing.Features"]">
+    @foreach (var (icon, key) in parts)
+    {
+        <div class="mat-card"><div class="mat-card__body">
+            <h2>@Ui.Icon(icon)@L[key + ".Title"]</h2>
+            <p>@L["Landing." + key]</p>
+        </div></div>
+    }
+</section>

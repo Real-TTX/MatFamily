@@ -1,0 +1,39 @@
+@model string
+@inject CurrentUser Me
+@*
+    The menus (SHELL-01 .. SHELL-19): one panel per menu of the switcher at the foot (SHELL-15), the one of the page shown (the model: its id).
+    - family:   the areas of the circle and the person's other circles (MatFamily.Web)
+    - settings: profile, notifications, calendar address, apps, password, data
+    - admin:    users, connections, system (administrators only)
+*@
+@{
+    var path = Context.Request.Path.Value ?? "/";
+    bool Is(string page) => path.Equals(page, StringComparison.OrdinalIgnoreCase);
+    bool Under(string prefix) => Is(prefix) || path.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase);
+    string Cls(bool active) => "mat-nav__item" + (active ? " is-active" : string.Empty);
+    string? Cur(bool active) => active ? "page" : null;
+}
+<nav class="mat-nav__scroll" aria-label="@L["Shell.Area.Family"]" data-nav-panel="family" hidden="@(Model != "family")">
+    <partial name="_MatFamilyNav" />
+</nav>
+
+<nav class="mat-nav__scroll" aria-label="@L["Settings.Title"]" data-nav-panel="settings" hidden="@(Model != "settings")">
+    <ul class="mat-nav__list">
+        <li><a class="@Cls(Is("/Account"))" href="/Account" aria-current="@Cur(Is("/Account"))">@Ui.Icon("user")<span>@L["Settings.Profile"]</span></a></li>
+        <partial name="_MatFamilySettingsNav" />
+        <li><a class="@Cls(Under("/Account/Apps"))" href="/Account/Apps" aria-current="@Cur(Under("/Account/Apps"))">@Ui.Icon("plug")<span>@L["Apps.Title"]</span></a></li>
+        <li><a class="@Cls(Is("/Account/Password"))" href="/Account/Password" aria-current="@Cur(Is("/Account/Password"))">@Ui.Icon("lock")<span>@L["Password.Title"]</span></a></li>
+        <li><a class="@Cls(Is("/Account/Data"))" href="/Account/Data" aria-current="@Cur(Is("/Account/Data"))">@Ui.Icon("database")<span>@L["Data.Title"]</span></a></li>
+    </ul>
+</nav>
+
+@if (Me.IsAdmin)
+{
+    <nav class="mat-nav__scroll" aria-label="@L["Admin.Title"]" data-nav-panel="admin" hidden="@(Model != "admin")">
+        <ul class="mat-nav__list">
+            <li><a class="@Cls(Under("/Admin/Users"))" href="/Admin/Users" aria-current="@Cur(Under("/Admin/Users"))">@Ui.Icon("user-circle")<span>@L["Users.Title"]</span></a></li>
+            <li><a class="@Cls(Under("/Admin/Connections"))" href="/Admin/Connections" aria-current="@Cur(Under("/Admin/Connections"))">@Ui.Icon("plug")<span>@L["Connections.Title"]</span></a></li>
+            <li><a class="@Cls(Under("/Admin/System"))" href="/Admin/System" aria-current="@Cur(Under("/Admin/System"))">@Ui.Icon("server")<span>@L["System.Title"]</span></a></li>
+        </ul>
+    </nav>
+}

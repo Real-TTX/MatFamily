@@ -1,0 +1,16 @@
+@page "/Circle/Edit"
+@model MatFamily.Pages.Circle.EditModel
+@{
+    Layout = "_MatFamilyLayout";
+    ViewData["Title"] = L["Circle.Edit"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Circle.Title"].Value, Url.Page("/Circle/Index")), (L["Circle.Edit"].Value, null) };
+    ViewData["Width"] = "narrow";
+}
+<form class="mat-form" method="post" novalidate>
+    <partial name="_FamilyFormSummary" model="ViewData.ModelState" />
+    <div class="mat-card"><div class="mat-card__body mat-form">
+        <mf-field name="Name" label="@L["Circle.Name"]" required value="@Model.Name" maxlength="80" />
+        <partial name="_Colors" model="@(new ColorChoice("Color", Model.Color))" />
+    </div></div>
+    <mf-buttons save="@L["Common.Save"]" back="@Url.Page("/Circle/Index")" delete-handler="Delete" delete-confirm="@L["Circle.DeleteConfirm", Model.Family.Circle.Name]" />
+</form>

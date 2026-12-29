@@ -1,0 +1,15 @@
+@page "/Circle/New"
+@model MatFamily.Pages.Circle.NewModel
+@{
+    Layout = "_MatFamilyLayout";
+    ViewData["Title"] = L[Model.IsFirst ? "Circle.Welcome" : "Circle.New"].Value;
+    ViewData["PageSub"] = Model.IsFirst ? L["Circle.WelcomeText"].Value : null;
+    ViewData["Width"] = "narrow";
+}
+<form class="mat-form" method="post" novalidate>
+    <partial name="_FamilyFormSummary" model="ViewData.ModelState" />
+    <div class="mat-card"><div class="mat-card__body mat-form">
+        <mf-field name="Name" label="@L["Circle.Name"]" required value="@Model.Name" maxlength="80" placeholder="@L["Circle.Name.Example"]" autofocus />
+    </div></div>
+    <mf-buttons save="@L["Common.Create"]" back="@(Model.IsFirst ? null : Url.Page("/Home"))" />
+</form>

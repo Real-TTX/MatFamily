@@ -1,0 +1,34 @@
+@page "/Lists/Item"
+@model MatFamily.Pages.Lists.ItemModel
+@{
+    Layout = "_MatFamilyLayout";
+    var list = Model.Item.List!;
+    ViewData["Title"] = Model.Item.Text;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Lists.Title"].Value, Url.Page("/Lists/Index")), (list.Name, Url.Page("/Lists/View", new { id = list.Id })), (Model.Item.Text, null) };
+    ViewData["Width"] = "narrow";
+    var edit = Model.Family.CanEdit;
+}
+<form class="mat-form" method="post" novalidate>
+    <partial name="_FamilyFormSummary" model="ViewData.ModelState" />
+    <div class="mat-card"><div class="mat-card__body mat-form">
+        <mf-field name="Text" label="@L[Model.IsShopping ? "Lists.Article" : "Lists.Task"]" required value="@Model.Text" maxlength="300" disabled="@(!edit)" />
+        @if (Model.IsShopping)
+        {
+            <div class="mf-pair">
+                <mf-field name="Quantity" label="@L["Lists.Quantity"]" value="@Model.Quantity" maxlength="40" optional disabled="@(!edit)" />
+                <mf-field name="Aisle" kind="select" label="@L["Lists.Aisle"]" value="@Model.Aisle" options="Model.AisleChoices" disabled="@(!edit)" />
+            </div>
+        }
+        else
+        {
+            <mf-field name="AssigneeId" kind="select" label="@L["Lists.Assignee"]" value="@Model.AssigneeId" options="Model.People" disabled="@(!edit)" />
+            <div class="mf-pair">
+                <mf-field name="DueDate" kind="date" label="@L["Lists.Due"]" value="@Model.DueDate" optional disabled="@(!edit)" />
+                <mf-field name="DueTime" kind="time" label="@L["Lists.DueTime"]" value="@Model.DueTime" optional disabled="@(!edit)" />
+            </div>
+            <mf-field name="Repeats" kind="select" label="@L["Repeat.Label"]" value="@Model.Repeats" options="Model.RepeatChoices" disabled="@(!edit)" />
+        }
+        <mf-field name="Notes" kind="textarea" label="@L["Common.Notes"]" value="@Model.Notes" maxlength="2000" optional disabled="@(!edit)" />
+    </div></div>
+    <mf-buttons save="@(edit ? L["Common.Save"].Value : null)" back="@Model.BackUrl" delete-handler="@(Model.CanDelete ? "Delete" : null)" delete-confirm="@L["Lists.DeleteItemConfirm"]" />
+</form>

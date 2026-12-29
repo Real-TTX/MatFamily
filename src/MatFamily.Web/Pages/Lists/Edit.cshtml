@@ -1,0 +1,17 @@
+@page "/Lists/Edit"
+@model MatFamily.Pages.Lists.EditModel
+@{
+    Layout = "_MatFamilyLayout";
+    ViewData["Title"] = L[Model.Id is null ? "Lists.New" : "Lists.Edit"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Lists.Title"].Value, Url.Page("/Lists/Index")), ((string)ViewData["Title"]!, null) };
+    ViewData["Width"] = "narrow";
+}
+<form class="mat-form" method="post" novalidate>
+    <partial name="_FamilyFormSummary" model="ViewData.ModelState" />
+    <div class="mat-card"><div class="mat-card__body mat-form">
+        <mf-field name="Name" label="@L["Common.Name"]" required value="@Model.Name" maxlength="80" autofocus="@(Model.Id is null)" />
+        <mf-field name="Kind" kind="radios" label="@L["Lists.Kind"]" value="@Model.Kind" options="Model.Kinds" />
+        <partial name="_Colors" model="@(new ColorChoice("Color", Model.Color))" />
+    </div></div>
+    <mf-buttons save="@L["Common.Save"]" back="@Model.BackUrl" delete-handler="@(Model.CanDelete ? "Delete" : null)" delete-confirm="@L["Lists.DeleteConfirm"]" />
+</form>

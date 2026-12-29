@@ -1,0 +1,57 @@
+@page "/Calendar/Edit"
+@using MatFamily.Domain.Calendar
+@model MatFamily.Pages.Calendar.EditModel
+@{
+    Layout = "_MatFamilyLayout";
+    var isNew = Model.Id is null;
+    ViewData["Title"] = L[isNew ? "Calendar.New" : "Calendar.EditOne"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Calendar.Title"].Value, Url.Page("/Calendar/Index", new { date = Model.Date })), ((string)ViewData["Title"]!, null) };
+    ViewData["Width"] = "narrow";
+}
+<form class="mat-form" method="post" novalidate>
+    <partial name="_FamilyFormSummary" model="ViewData.ModelState" />
+    @if (Model.IsSeries)
+    {
+        <div class="mat-card"><div class="mat-card__body">
+            <mf-field name="Scope" kind="radios" label="@L["Scope.Label"]" value="@Model.Scope" options="Model.Scopes" />
+        </div></div>
+    }
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mf-field name="Title" label="@L["Calendar.What"]" required value="@Model.Title" maxlength="200" autofocus="@isNew" />
+            <mf-field name="AllDay" kind="switch" label="@L["Calendar.AllDay"]" value="@Model.AllDay.ToString()" />
+            <div class="mf-pair">
+                <mf-field name="StartDate" kind="date" label="@L["Calendar.Start"]" required value="@Model.StartDate" />
+                <mf-field name="StartTime" kind="time" label="@L["Calendar.StartTime"]" value="@Model.StartTime" show-if="#AllDay" show-value="false" />
+            </div>
+            <div class="mf-pair">
+                <mf-field name="EndDate" kind="date" label="@L["Calendar.End"]" value="@Model.EndDate" />
+                <mf-field name="EndTime" kind="time" label="@L["Calendar.EndTime"]" value="@Model.EndTime" show-if="#AllDay" show-value="false" />
+            </div>
+            <partial name="_People" model="@(new PeopleChoice(Model.Family, "MemberIds", L["Calendar.Who"], Model.MemberIds, L["Calendar.Who.Hint"]))" />
+            <mf-field name="Location" label="@L["Calendar.Location"]" value="@Model.Location" maxlength="200" optional />
+        </div>
+    </div>
+    <div class="mat-card">
+        <div class="mat-card__body mat-form">
+            <mf-field name="Repeats" kind="select" label="@L["Repeat.Label"]" value="@Model.Repeats" options="Model.RepeatChoices" />
+            <div class="mf-pair" data-show-if="#Repeats" data-show-value="*">
+                <mf-field name="RepeatEvery" kind="number" label="@L["Repeat.Interval"]" value="@Model.RepeatEvery" min="1" max="@Repeat.MaxEvery.ToString()" inputmode="numeric" hint="@L["Repeat.Interval.Hint"]" />
+                <mf-field name="RepeatUntil" kind="date" label="@L["Repeat.Ends"]" value="@Model.RepeatUntil" optional placeholder="@L["Common.Never"]" />
+            </div>
+            <fieldset class="mat-field mat-field--full mat-fieldset" id="RepeatDays" data-show-if="#Repeats" data-show-value="week">
+                <legend class="mat-legend">@L["Repeat.Weekdays"]</legend>
+                <div class="mf-people">
+                    @foreach (var d in Repeat.Week)
+                    {
+                        <label class="mf-person mf-person--day"><input type="checkbox" name="RepeatDays" value="@((int)d)" checked="@Model.RepeatDays.Contains((int)d)" /><span>@MatFamily.Domain.Texts.Dates.WeekdayName(d)[..2]</span></label>
+                    }
+                </div>
+            </fieldset>
+            <mf-field name="ReminderMinutes" kind="select" label="@L["Reminder.Label"]" value="@Model.ReminderMinutes" options="Model.ReminderChoices" />
+            <mf-field name="Notes" kind="textarea" label="@L["Common.Notes"]" value="@Model.Notes" maxlength="5000" optional />
+            <mf-field name="IsPrivate" kind="switch" label="@L["Calendar.Private"]" value="@Model.IsPrivate.ToString()" hint="@L["Calendar.Private.Hint"]" />
+        </div>
+    </div>
+    <mf-buttons save="@L["Common.Save"]" back="@Model.BackUrl" delete-handler="@(Model.CanDelete ? "Delete" : null)" delete-confirm="@L[Model.IsSeries ? "Calendar.DeleteSeries" : "Calendar.DeleteOne"]" />
+</form>

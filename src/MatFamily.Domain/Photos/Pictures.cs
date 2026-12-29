@@ -1,0 +1,214 @@
+using System.Buffers.Binary;
+
+namespace MatFamily.Domain.Photos;
+
+/// <summary>A picture as it is stored: cleaned, with its type and its size in pixels as it is shown.</summary>
+public sealed record Picture(byte[] Bytes, string ContentType, int Width, int Height);
+
+/// <summary>
+/// Reads an uploaded picture without decoding it: only JPEG, PNG and WebP, told by their bytes and not by their name, and rewritten without what a camera adds – the place it
+/// was taken above all. Only the direction to show a JPEG in is kept.
+/// </summary>
+public static class Pictures
+{
+    private const int MaxSide = 20000;
+
+    /// <summary>The cleaned picture; null when the bytes are none of the known kinds or broken.</summary>
+    public static Picture? Read(ReadOnlySpan<byte> bytes)
+    {
+        try
+        {
+            var picture = bytes switch
+            {
+                [0xFF, 0xD8, 0xFF, ..] => Jpeg(bytes),
+                [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, ..] => Png(bytes),
+                [0x52, 0x49, 0x46, 0x46, _, _, _, _, 0x57, 0x45, 0x42, 0x50, ..] => WebP(bytes),
+                _ => null,
+            };
+            return picture is { Width: > 0 and <= MaxSide, Height: > 0 and <= MaxSide } ? picture : null;
+        }
+        catch (Exception ex) when (ex is ArgumentOutOfRangeException or IndexOutOfRangeException)
+        {
+            return null; // cut off in the middle
+        }
+    }
+
+    private static Picture? Jpeg(ReadOnlySpan<byte> b)
+    {
+        using var output = new MemoryStream(b.Length);
+        output.Write(b[..2]);
+        var orientation = 1;
+        int width = 0, height = 0;
+        var at = 2;
+        var headerAt = output.Position;
+        using var body = new MemoryStream(b.Length);
+        while (true)
+        {
+            if (b[at] != 0xFF)
+            {
+                return null;
+            }
+
+            while (b[at + 1] == 0xFF)
+            {
+                at++; // fill bytes
+            }
+
+            var marker = b[at + 1];
+            var length = BinaryPrimitives.ReadUInt16BigEndian(b[(at + 2)..]);
+            if (length < 2)
+            {
+                return null;
+            }
+
+            var segment = b.Slice(at, length + 2);
+            if (marker is >= 0xC0 and <= 0xCF and not (0xC4 or 0xC8 or 0xCC))
+            {
+                height = BinaryPrimitives.ReadUInt16BigEndian(segment[5..]);
+                width = BinaryPrimitives.ReadUInt16BigEndian(segment[7..]);
+            }
+
+            if (marker == 0xE1 && segment.Length > 10 && segment.Slice(4, 6).SequenceEqual("Exif\0\0"u8))
+            {
+                orientation = Orientation(segment[10..]) ?? orientation;
+            }
+
+            // APP0 (JFIF), APP2 (colour profile) and APP14 (how the colours are stored) are needed to show it; the other APPn and comments are not
+            var keep = marker is not (>= 0xE1 and <= 0xEF or 0xFE) || marker is 0xE2 or 0xEE;
+            if (keep)
+            {
+                body.Write(segment);
+            }
+
+            at += segment.Length;
+            if (marker == 0xDA)
+            {
+                break; // the picture itself follows
+            }
+        }
+
+        if (orientation is > 1 and <= 8)
+        {
+            output.Position = headerAt;
+            output.Write([0xFF, 0xE1, 0, 34, .. "Exif\0\0"u8, .. "MM\0*"u8, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, (byte)orientation, 0, 0, 0, 0, 0, 0]);
+        }
+
+        output.Write(body.GetBuffer().AsSpan(0, (int)body.Length));
+        var data = b[at..];
+        var end = data.LastIndexOf([(byte)0xFF, (byte)0xD9]);
+        output.Write(end >= 0 ? data[..(end + 2)] : data);
+        return orientation is >= 5 and <= 8 ? new Picture(output.ToArray(), "image/jpeg", height, width) : new Picture(output.ToArray(), "image/jpeg", width, height);
+    }
+
+    /// <summary>The tag 0x0112 of the first directory of the TIFF block.</summary>
+    private static int? Orientation(ReadOnlySpan<byte> tiff)
+    {
+        if (tiff.Length < 14)
+        {
+            return null;
+        }
+
+        var little = tiff[0] == (byte)'I';
+        int Short(ReadOnlySpan<byte> s) => little ? BinaryPrimitives.ReadUInt16LittleEndian(s) : BinaryPrimitives.ReadUInt16BigEndian(s);
+        var start = little ? BinaryPrimitives.ReadUInt32LittleEndian(tiff[4..]) : BinaryPrimitives.ReadUInt32BigEndian(tiff[4..]);
+        if (start > tiff.Length - 2)
+        {
+            return null;
+        }
+
+        var directory = tiff[(int)start..];
+        var count = Short(directory);
+        for (var i = 0; i < count && 2 + (i * 12) + 12 <= directory.Length; i++)
+        {
+            var entry = directory.Slice(2 + (i * 12), 12);
+            if (Short(entry) == 0x0112)
+            {
+                return Short(entry[8..]);
+            }
+        }
+
+        return null;
+    }
+
+    private static Picture? Png(ReadOnlySpan<byte> b)
+    {
+        using var output = new MemoryStream(b.Length);
+        output.Write(b[..8]);
+        int width = 0, height = 0;
+        var at = 8;
+        while (at < b.Length)
+        {
+            var length = BinaryPrimitives.ReadUInt32BigEndian(b[at..]);
+            var chunk = b.Slice(at, checked((int)Math.Min(length, int.MaxValue - 12)) + 12);
+            var type = chunk.Slice(4, 4);
+            if (type.SequenceEqual("IHDR"u8))
+            {
+                width = (int)Math.Min(BinaryPrimitives.ReadUInt32BigEndian(chunk[8..]), int.MaxValue);
+                height = (int)Math.Min(BinaryPrimitives.ReadUInt32BigEndian(chunk[12..]), int.MaxValue);
+            }
+
+            if (!(type.SequenceEqual("eXIf"u8) || type.SequenceEqual("tEXt"u8) || type.SequenceEqual("zTXt"u8) || type.SequenceEqual("iTXt"u8) || type.SequenceEqual("tIME"u8)))
+            {
+                output.Write(chunk);
+            }
+
+            at += chunk.Length;
+            if (type.SequenceEqual("IEND"u8))
+            {
+                return new Picture(output.ToArray(), "image/png", width, height);
+            }
+        }
+
+        return null;
+    }
+
+    private static Picture? WebP(ReadOnlySpan<byte> b)
+    {
+        using var output = new MemoryStream(b.Length);
+        output.Write(b[..12]);
+        int width = 0, height = 0;
+        var at = 12;
+        var end = Math.Min(b.Length, BinaryPrimitives.ReadUInt32LittleEndian(b[4..]) + 8L);
+        while (at + 8 <= end)
+        {
+            var length = BinaryPrimitives.ReadUInt32LittleEndian(b[(at + 4)..]);
+            var chunk = b.Slice(at, checked((int)Math.Min(length, int.MaxValue - 9)) + 8);
+            var type = chunk[..4];
+            var data = chunk[8..];
+            if (type.SequenceEqual("VP8X"u8))
+            {
+                width = 1 + (data[4] | (data[5] << 8) | (data[6] << 16));
+                height = 1 + (data[7] | (data[8] << 8) | (data[9] << 16));
+                var clean = chunk.ToArray();
+                clean[8] &= 0xF3; // no EXIF, no XMP any more
+                output.Write(clean);
+            }
+            else if (!type.SequenceEqual("EXIF"u8) && !type.SequenceEqual("XMP "u8))
+            {
+                if (width == 0 && type.SequenceEqual("VP8 "u8))
+                {
+                    width = BinaryPrimitives.ReadUInt16LittleEndian(data[6..]) & 0x3FFF;
+                    height = BinaryPrimitives.ReadUInt16LittleEndian(data[8..]) & 0x3FFF;
+                }
+                else if (width == 0 && type.SequenceEqual("VP8L"u8))
+                {
+                    var bits = BinaryPrimitives.ReadUInt32LittleEndian(data[1..]);
+                    width = (int)(bits & 0x3FFF) + 1;
+                    height = (int)((bits >> 14) & 0x3FFF) + 1;
+                }
+
+                output.Write(chunk);
+                if (chunk.Length % 2 == 1)
+                {
+                    output.WriteByte(0);
+                }
+            }
+
+            at += chunk.Length + (chunk.Length % 2);
+        }
+
+        var bytes = output.ToArray();
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(4), (uint)(bytes.Length - 8));
+        return new Picture(bytes, "image/webp", width, height);
+    }
+}

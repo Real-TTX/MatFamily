@@ -1,0 +1,10 @@
+{
+  "Settings.Title": { "en": "Settings", "de": "Einstellungen" },
+  "Home.Title": { "en": "Today", "de": "Heute" },
+  "Home.NothingToday": { "en": "Nothing planned for today.", "de": "Heute steht nichts an." },
+  "Home.Soon": { "en": "Coming up", "de": "Demnächst" },
+  "Home.Tasks": { "en": "Tasks", "de": "Aufgaben" },
+  "Home.AllPosts": { "en": "All posts", "de": "Alle Beiträge" },
+  "Home.Food": { "en": "Food today", "de": "Essen heute" },
+  "Home.NoMeal": { "en": "Nothing planned yet.", "de": "Noch nichts geplant." }
+}

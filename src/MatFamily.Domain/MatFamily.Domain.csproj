@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The rules of MatFamily without a database, a clock or the web: repeating events, the aisles of a shopping list, amounts, dates in words. -->
+  <PropertyGroup>
+    <RootNamespace>MatFamily.Domain</RootNamespace>
+    <AssemblyName>MatFamily.Domain</AssemblyName>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsTrimmable>true</IsTrimmable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,11 @@
+@model ColorChoice
+<fieldset class="mat-field mat-field--full mat-fieldset" id="@Model.Name">
+    <legend class="mat-legend">@L["Common.Color"]</legend>
+    <div class="mf-colors">
+        @for (var i = 0; i < Palette.Colors.Count; i++)
+        {
+            var c = Palette.Colors[i];
+            <label class="mf-color @Palette.Class(c)"><input type="radio" name="@Model.Name" value="@c" checked="@(c == Palette.Normalize(Model.Selected))" aria-label="@L["Color." + (i + 1)]" /><span>@Ui.Icon("check")</span></label>
+        }
+    </div>
+</fieldset>

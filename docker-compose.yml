@@ -1,0 +1,44 @@
+# MatFamily – Release (Branch main, Image :latest)
+#   docker compose up -d        →  http://localhost:7140
+# Das erste Konto, das sich registriert, ist der Administrator.
+name: matfamily
+
+services:
+  web:
+    image: ghcr.io/real-ttx/matfamily:latest
+    restart: unless-stopped
+    ports:
+      - "7140:7140"
+    volumes:
+      - web-data:/data
+    # Optional, none of them is needed (README "Einstellungen"); Mattiverse sets them when it installs MatFamily:
+    # environment:
+    #   MAT_API_KEY: ""                    # the key of /api/* (platform contract)
+    #   MAT_PUBLIC_URL: ""                 # https://family.example.com: the public address (fixed on Administration -> System while set)
+    #   MAT_FRAME_ANCESTORS: ""            # origins that may show MatFamily in a frame (Mattiverse)
+    #   MATIDENTITY_AUTHORITY: ""          # https://id.example.com: sign-in through MatIdentity
+    #   MATIDENTITY_CLIENT_ID: "matfamily"
+    #   MATIDENTITY_CLIENT_SECRET: ""
+    #   MATIDENTITY_INTERNAL_URL: ""       # http://matidentity:2300 inside Docker
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: matfamily
+      POSTGRES_USER: matfamily
+      POSTGRES_PASSWORD: matfamily
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matfamily -d matfamily"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  web-data:
+  db-data:

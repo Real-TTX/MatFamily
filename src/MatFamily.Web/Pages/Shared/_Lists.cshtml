@@ -1,0 +1,16 @@
+@model IReadOnlyList<ListInfo>
+<ul class="mat-itemlist" aria-label="@L["Lists.Title"]">
+    @foreach (var list in Model)
+    {
+        <li class="mat-item @Palette.Class(list.Color)">
+            <a class="mat-item__main" asp-page="/Lists/View" asp-route-id="@list.Id">
+                <span class="mat-item__lead"><span class="mat-item__tile mf-tile">@Ui.Icon(FamilyText.KindIcon(list.Kind))</span></span>
+                <span class="mat-item__body">
+                    <span class="mat-item__title">@list.Name</span>
+                    <span class="mat-item__text">@(list.Open == 0 ? L["Lists.AllDone"] : list.Open == 1 ? L["Lists.OneOpen"] : L["Lists.Open", list.Open])</span>
+                </span>
+                @Ui.Icon("chevron-right", "mat-item__chevron")
+            </a>
+        </li>
+    }
+</ul>

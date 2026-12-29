@@ -1,0 +1,21 @@
+@page "/Meals/Edit"
+@model MatFamily.Pages.Meals.EditModel
+@{
+    Layout = "_MatFamilyLayout";
+    ViewData["Title"] = L[Model.Id is null ? "Meals.New" : "Meals.Edit"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Meals.Title"].Value, Model.BackUrl), ((string)ViewData["Title"]!, null) };
+    ViewData["Width"] = "narrow";
+}
+<form class="mat-form" method="post" novalidate>
+    <partial name="_FamilyFormSummary" model="ViewData.ModelState" />
+    <div class="mat-card"><div class="mat-card__body mat-form">
+        <mf-field name="Date" kind="date" label="@L["Common.Day"]" required value="@Model.Date" />
+        <mf-field name="Kind" kind="radios" label="@L["Meals.Kind"]" value="@Model.Kind" options="Model.Kinds" />
+        @if (Model.Recipes.Count > 1)
+        {
+            <mf-field name="RecipeId" kind="select" label="@L["Recipes.One"]" value="@Model.RecipeId" options="Model.Recipes" picker="search" />
+        }
+        <mf-field name="Text" label="@L[Model.Recipes.Count > 1 ? "Meals.TextOr" : "Meals.Text"]" value="@Model.Text" maxlength="200" placeholder="@L["Meals.Text.Example"]" />
+    </div></div>
+    <mf-buttons save="@L["Common.Save"]" back="@Model.BackUrl" delete-handler="@(Model.CanDelete ? "Delete" : null)" delete-confirm="@L["Meals.DeleteConfirm"]" />
+</form>

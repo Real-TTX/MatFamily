@@ -1,0 +1,19 @@
+@page "/Circle/Invite"
+@model MatFamily.Pages.Circle.InviteModel
+@{
+    Layout = "_MatFamilyLayout";
+    ViewData["Title"] = L["Invites.New"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Circle.Title"].Value, Url.Page("/Circle/Index")), (L["Invites.New"].Value, null) };
+    ViewData["Width"] = "narrow";
+}
+<form class="mat-form" method="post" novalidate>
+    <partial name="_FamilyFormSummary" model="ViewData.ModelState" />
+    <div class="mat-card"><div class="mat-card__body mat-form">
+        @if (Model.Who.Count > 1)
+        {
+            <mf-field name="MemberId" kind="select" label="@L["Invites.Who"]" value="@Model.MemberId" options="Model.Who" />
+        }
+        <mf-field name="Role" kind="radios" label="@L["Members.Role"]" value="@Model.Role" options="Model.Roles" />
+    </div></div>
+    <mf-buttons save="@L["Invites.Make"]" save-icon="link" back="@Url.Page("/Circle/Index")" />
+</form>

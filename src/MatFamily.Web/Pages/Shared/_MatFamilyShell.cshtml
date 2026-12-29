@@ -1,0 +1,15 @@
+@inject MatFamily.Hosting.IFamilyHost Host
+@inject MatFamily.Hosting.FamilyAddresses Addresses
+@inject CurrentPerson Me
+@*
+    MatFamily in the body of the host's layout, after MatUi's script (MatDesign docs/PRODUCT-MODULES.md section 1): MatFamily's icons, where its pages and its API are
+    (#mf-shell, read by js/shell.js), the texts of the scripts and the scripts.
+*@
+@{
+    var basePath = (Context.Request.PathBase + Host.BasePath.TrimEnd('/')).ToString();
+}
+@Html.Raw(MatFamily.Hosting.FamilyAssets.AppIcons)
+<div id="mf-shell" hidden data-matfamily-base="@(basePath.Length == 0 ? "/" : basePath)" data-matfamily-api="@(Context.Request.PathBase + Addresses.BrowserApi)" data-matfamily-person="@Me.Id"></div>
+@ClientTexts.Script()
+<script src="~/_content/MatFamily.Web/js/shell.js" asp-append-version="true"></script>
+<script src="~/_content/MatFamily.Web/js/family.js" asp-append-version="true"></script>

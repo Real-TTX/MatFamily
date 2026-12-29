@@ -1,0 +1,18 @@
+@model PeopleChoice
+@{
+    var error = ViewData.ModelState.TryGetValue(Model.Name, out var state) ? state.Errors.FirstOrDefault()?.ErrorMessage : null;
+}
+<fieldset class="mat-field mat-field--full mat-fieldset @(error is null ? "" : "is-invalid")" id="@Model.Name">
+    <legend class="mat-legend">@Model.Label</legend>
+    <div class="mf-people">
+        @foreach (var m in Model.Family.Members)
+        {
+            <label class="mf-person @Palette.Class(m.Color)"><input type="checkbox" name="@Model.Name" value="@m.Id" checked="@Model.Chosen.Contains(m.Id)" />@Ui.Avatar(m, "mat-avatar--sm")<span>@m.Name</span></label>
+        }
+    </div>
+    @if (Model.Hint is not null)
+    {
+        <span class="mat-hint">@Model.Hint</span>
+    }
+    <span class="mat-error" aria-live="polite">@error</span>
+</fieldset>

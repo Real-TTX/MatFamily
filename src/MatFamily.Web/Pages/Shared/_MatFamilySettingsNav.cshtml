@@ -1,0 +1,16 @@
+@*
+    The entries of MatFamily's own settings for a host's settings menu (notifications, the calendar address); the host adds its own (profile, password, data, devices).
+*@
+@{
+    var path = (Context.Request.PathBase + Context.Request.Path).Value ?? "/";
+    var items = new (string Page, string Icon, string Text)[]
+    {
+        ("/Account/Notifications", "bell", L["Notifications.Title"].Value),
+        ("/Account/Feed", "calendar", L["Feed.Title"].Value),
+    };
+}
+@foreach (var (page, icon, text) in items)
+{
+    var active = path.Equals(Url.Page(page), StringComparison.OrdinalIgnoreCase);
+    <li><a class="mat-nav__item @(active ? "is-active" : "")" href="@Url.Page(page)" aria-current="@(active ? "page" : null)">@Ui.Icon(icon)<span>@text</span></a></li>
+}

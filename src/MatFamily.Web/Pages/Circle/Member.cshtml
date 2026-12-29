@@ -1,0 +1,28 @@
+@page "/Circle/Member"
+@model MatFamily.Pages.Circle.MemberModel
+@{
+    Layout = "_MatFamilyLayout";
+    ViewData["Title"] = Model.Member?.Name ?? L["Members.New"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Circle.Title"].Value, Url.Page("/Circle/Index")), ((string)ViewData["Title"]!, null) };
+    ViewData["PageSub"] = Model.Id is null ? L["Members.NewText"].Value : null;
+    ViewData["Width"] = "narrow";
+}
+<form class="mat-form" method="post" novalidate>
+    <partial name="_FamilyFormSummary" model="ViewData.ModelState" />
+    <div class="mat-card"><div class="mat-card__body mat-form">
+        <mf-field name="Name" label="@L["Common.Name"]" required value="@Model.Name" maxlength="80" autofocus="@(Model.Id is null)" />
+        <partial name="_Colors" model="@(new ColorChoice("Color", Model.Color))" />
+        <mf-field name="Birthday" kind="date" label="@L["Members.Birthday"]" value="@Model.Birthday" optional />
+        @if (Model.Family.IsAdmin)
+        {
+            <mf-field name="Role" kind="radios" label="@L["Members.Role"]" value="@Model.Role" options="Model.Roles" />
+        }
+    </div></div>
+    <mf-buttons save="@L["Common.Save"]" back="@Url.Page("/Circle/Index")" delete-handler="@(Model.Id is null ? null : "Delete")" delete-label="@L[Model.IsMe ? "Members.Leave" : "Members.Remove"]" delete-ok="@L[Model.IsMe ? "Members.Leave" : "Members.Remove"]"
+                delete-confirm="@(Model.IsMe ? L["Members.LeaveConfirm", Model.Family.Circle.Name] : L["Members.RemoveConfirm", Model.Member?.Name ?? ""])">
+        @if (Model.Member is { PersonId: null } && Model.Family.IsAdmin)
+        {
+            <a class="mat-btn mat-btn--secondary" asp-page="/Circle/Invite" asp-route-member="@Model.Id">@Ui.Icon("mail")<span>@L["Invites.New"]</span></a>
+        }
+    </mf-buttons>
+</form>

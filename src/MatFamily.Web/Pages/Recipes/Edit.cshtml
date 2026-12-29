@@ -1,0 +1,33 @@
+@page "/Recipes/Edit"
+@inject MatFamily.Hosting.FamilyAddresses Addresses
+@model MatFamily.Pages.Recipes.EditModel
+@{
+    Layout = "_MatFamilyLayout";
+    ViewData["Title"] = Model.Id is null ? L["Recipes.New"].Value : Model.Name;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Recipes.Title"].Value, Url.Page("/Recipes/Index")), ((string?)ViewData["Title"] ?? "", null) };
+    ViewData["Width"] = "narrow";
+}
+<form class="mat-form" method="post" enctype="multipart/form-data" novalidate id="recipe-form">
+    <div id="recipe-fields" class="mat-form" data-mf-region>
+        <partial name="_FamilyFormSummary" model="ViewData.ModelState" />
+        <div class="mat-card"><div class="mat-card__body mat-form">
+            <mf-field name="Name" label="@L["Common.Name"]" required value="@Model.Name" maxlength="150" autofocus="@(Model.Id is null)" />
+            <div class="mf-pair">
+                <mf-field name="Servings" kind="number" label="@L["Recipes.Servings"]" value="@Model.Servings" min="1" max="@KitchenService.MaxServings.ToString()" inputmode="numeric" />
+                <mf-field name="Minutes" kind="number" label="@L["Recipes.Minutes"]" value="@Model.Minutes" min="1" max="2880" inputmode="numeric" optional />
+            </div>
+            <mf-field name="Ingredients" kind="textarea" rows="8" label="@L["Recipes.Ingredients"]" value="@Model.Ingredients" placeholder="@L["Recipes.Ingredients.Example"]" hint="@L["Recipes.Ingredients.Hint"]" />
+            <mf-field name="Steps" kind="textarea" rows="8" label="@L["Recipes.Steps"]" value="@Model.Steps" hint="@L["Recipes.Steps.Hint"]" />
+            <mf-field name="SourceUrl" kind="url" label="@L["Recipes.Source"]" value="@Model.SourceUrl" optional placeholder="https://" />
+        </div></div>
+        <div class="mat-card"><div class="mat-card__body mat-form">
+            @if (Model.PhotoId is { } photo)
+            {
+                <img class="mf-recipe__photo" src="@(HttpContext.Request.PathBase + Addresses.BrowserApi + "/photos/" + photo)" alt="@Model.Name" />
+                <mf-field name="RemovePhoto" kind="check" label="@L["Recipes.RemovePhoto"]" value="@Model.RemovePhoto.ToString()" />
+            }
+            <partial name="_PhotoField" model='@(new PhotoChoice(L["Common.Photo"], 1))' />
+        </div></div>
+    </div>
+    <mf-buttons save="@L["Common.Save"]" back="@Model.BackUrl" delete-handler="@(Model.CanDelete ? "Delete" : null)" delete-confirm="@L["Recipes.DeleteConfirm"]" />
+</form>

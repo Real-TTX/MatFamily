@@ -1,0 +1,46 @@
+@page "/Calendar/Event"
+@model MatFamily.Pages.Calendar.EventModel
+@{
+    Layout = "_MatFamilyLayout";
+    var o = Model.Occurrence;
+    var e = Model.Event;
+    ViewData["Title"] = o.Title;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Calendar.Title"].Value, Url.Page("/Calendar/Index", new { date = Dates.Iso(o.Date) })), (o.Title, null) };
+    ViewData["Width"] = "narrow";
+    var when = o.Start == o.End
+        ? Dates.Long(o.Start) + (o.StartTime is null ? string.Empty : ", " + FamilyText.When(o))
+        : Dates.Short(o.Start) + (o.StartTime is { } s ? ", " + Dates.Time(s) : string.Empty) + " – " + Dates.Short(o.End) + (o.EndTime is { } t ? ", " + Dates.Time(t) : string.Empty);
+}
+<div class="mat-card">
+    <ul class="mat-itemlist mf-facts">
+        <li class="mat-item"><div class="mat-item__main"><span class="mat-item__lead">@Ui.Icon("clock")</span><span class="mat-item__body"><span class="mat-item__title">@when</span><span class="mat-item__text">@Dates.Relative(o.Start, Model.Today)</span></span></div></li>
+        @if (RepeatText.Of(e.Rule, e.StartDate) is { } rule)
+        {
+            <li class="mat-item"><div class="mat-item__main"><span class="mat-item__lead">@Ui.Icon("repeat")</span><span class="mat-item__body"><span class="mat-item__title">@rule</span></span></div></li>
+        }
+        <li class="mat-item"><div class="mat-item__main"><span class="mat-item__lead">@Ui.Icon("users")</span><span class="mat-item__body"><span class="mat-item__title">@(o.Members.Count == 0 ? L["Calendar.Everybody"].Value : string.Join(", ", o.Members.Select(x => x.Name)))</span></span><partial name="_Faces" model="o.Members" /></div></li>
+        @if (!string.IsNullOrEmpty(o.Location))
+        {
+            <li class="mat-item"><a class="mat-item__main" href="https://www.openstreetmap.org/search?query=@Uri.EscapeDataString(o.Location)" target="_blank" rel="noopener noreferrer"><span class="mat-item__lead">@Ui.Icon("pin")</span><span class="mat-item__body"><span class="mat-item__title">@o.Location</span></span>@Ui.Icon("external", "mat-item__chevron")</a></li>
+        }
+        @if (e.ReminderMinutes is not null)
+        {
+            <li class="mat-item"><div class="mat-item__main"><span class="mat-item__lead">@Ui.Icon("bell")</span><span class="mat-item__body"><span class="mat-item__title">@FamilyText.ReminderName(e.ReminderMinutes)</span></span></div></li>
+        }
+        @if (e.IsPrivate)
+        {
+            <li class="mat-item"><div class="mat-item__main"><span class="mat-item__lead">@Ui.Icon("lock")</span><span class="mat-item__body"><span class="mat-item__title">@L["Calendar.Private"]</span></span></div></li>
+        }
+    </ul>
+    @if (!string.IsNullOrEmpty(e.Notes))
+    {
+        <div class="mat-card__body"><p class="mf-text">@e.Notes</p></div>
+    }
+</div>
+<div class="mat-btn-row mf-btn-row">
+    @if (Model.Family.CanEdit)
+    {
+        <a class="mat-btn mat-btn--primary" asp-page="/Calendar/Edit" asp-route-id="@e.Id" asp-route-date="@Dates.Iso(o.Date)">@Ui.Icon("edit")<span>@L["Common.Edit"]</span></a>
+    }
+    <a class="mat-btn mat-btn--secondary" asp-page="/Calendar/Index" asp-route-date="@Dates.Iso(o.Date)">@Ui.Icon("back")<span>@L["Common.Back"]</span></a>
+</div>

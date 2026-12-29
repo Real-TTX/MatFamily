@@ -1,0 +1,18 @@
+# MatFamily
+
+> MatFamily is a self-hosted family organizer: a shared calendar with a colour per person, shopping and to-do lists, a meal plan with recipes, and a board for messages and photos. A family is a circle; people join it by an invitation, children can be members without an account of their own.
+
+The interface speaks English and German. Everything except the start page needs an account.
+
+- Calendar: month, week and agenda; repeating events, reminders, birthdays, private events. Each person can subscribe to the circle's calendar in Apple, Google or Outlook (iCalendar).
+- Lists: shopping lists sorted the way a shop is laid out, to-do lists with due date, person and repeat.
+- Meals and recipes: a plan by day; the ingredients of a week go onto a shopping list, scaled to the number of servings.
+- Board: messages with photos, likes and comments.
+- Roles: administrator, adult, child, guest.
+- Apps for iPhone, iPad and the desktop use the API under /api/apps/v1 after a device sign-in.
+
+## Links
+
+- [Start page](/)
+- [Sign in](/Account/Login)
+- [Register](/Account/Register)

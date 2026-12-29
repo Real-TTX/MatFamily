@@ -1,0 +1,161 @@
+// MatFamily in a browser: what only a browser shows. In a circle of its own (made and deleted here) beside a seeded family: first page, empty pages, adding and
+// checking off without a new page, the other window follows, an event with its pickers, a recipe onto the list, a post with a photo and its dialog, the menu of a
+// phone, no network; at 1280 and 390 px, light and dark. No page may write an error to the console or be wider than its window.
+//   node run.mjs http://localhost:7140
+import { Person } from './web.mjs';
+import { launch, windowOf } from './browser.mjs';
+
+const base = (process.argv[2] || 'http://localhost:7140').replace(/\/$/, '');
+let failures = 0;
+const person = await new Person(base).signIn();
+const browser = await launch();
+const picture = await (async () => {
+  const page = await browser.newPage({ viewport: { width: 2400, height: 1600 } });
+  await page.setContent('<body style="margin:0;background:linear-gradient(45deg,#c33,#36c)">');
+  const bytes = await page.screenshot({ type: 'jpeg' });
+  await page.close();
+  return { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: bytes };
+})();
+
+async function run(width, colorScheme) {
+  const phone = width < 600, log = [];
+  const check = (ok, what) => { log.push(`${ok ? '  ok ' : '  FAIL'} ${what}`); if (!ok) failures++; };
+  const context = await windowOf(browser, person, { viewport: { width, height: 844 }, colorScheme, hasTouch: phone, isMobile: phone });
+  const page = await context.newPage();
+  const problems = [];
+  const listen = p => {
+    p.on('pageerror', e => { if (!e.message.startsWith('Transition was aborted')) problems.push(`${p.url()}: ${e.message}`); });
+    p.on('console', m => { if (m.type() === 'error' && !/Transition was aborted|ERR_INTERNET_DISCONNECTED/.test(m.text())) problems.push(`${p.url()}: ${m.text()}`); });
+    p.on('response', r => { if (r.status() >= 400) problems.push(`${r.status()} ${r.url()}`); });
+  };
+  listen(page);
+  page.setDefaultTimeout(8000);
+  const name = `Test ${width} ${Date.now()}`;
+  const save = () => Promise.all([page.waitForNavigation(), page.locator('main .mat-btn--primary[type=submit]').first().click()]);
+  const step = async (what, work) => { try { await work(); } catch (e) { check(false, `${what}: ${e.message.split('\n')[0]} (${page.url()})`); } };
+
+  await step('a circle', async () => {
+    await page.goto(base + '/Circle/New');
+    await page.locator('[name=Name]').fill(name);
+    await save();
+    check(await page.locator('h1', { hasText: name }).count() === 1, 'a new circle opens its page');
+  });
+  const pages = ['/Home', '/Calendar?view=month', '/Calendar?view=week', '/Calendar?view=agenda', '/Lists', '/Meals', '/Meals/Shop', '/Recipes', '/Board', '/Circle'];
+  await step('empty pages', async () => {
+    for (const path of pages) {
+      const response = await page.goto(base + path);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (response.status() !== 200 || wide > 0) check(false, `${path} empty: ${response.status()}, ${wide} px too wide`);
+    }
+    check(true, `${pages.length} empty pages`);
+  });
+
+  const other = await context.newPage();
+  listen(other);
+  await step('a shopping list', async () => {
+    await page.goto(base + '/Lists');
+    await Promise.all([page.waitForNavigation(), page.locator('a[href*="/Lists/View?id="]').first().click()]);
+    await other.goto(page.url());
+    await other.waitForTimeout(300);
+    const at = page.url();
+    for (const text of ['2 l Milch', 'Brot', '1 l Milch']) {
+      await page.locator('#add').fill(text);
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.getElementById('add').value === '');
+    }
+    await page.locator('.mf-item', { hasText: 'Brot' }).waitFor();
+    await page.locator('.mf-qty', { hasText: '3 l' }).waitFor();
+    check(page.url() === at && await page.evaluate(() => document.activeElement.id) === 'add', 'three entries without a new page, the field is ready for the next, the milk adds up');
+    await page.locator('.mf-item', { hasText: 'Brot' }).locator('.mf-check').click();
+    await page.locator('.mf-done .mf-item', { hasText: 'Brot' }).waitFor();
+    check(true, 'checked off');
+    await other.locator('.mf-done .mf-item', { hasText: 'Brot' }).waitFor();
+    check(true, 'the other window follows');
+    await page.locator('.mf-done .mf-item', { hasText: 'Brot' }).locator('.mf-check').click();
+    await page.waitForFunction(() => !document.querySelector('.mf-done'));
+    check(true, 'opened again');
+  });
+
+  await step('an event', async () => {
+    await page.goto(base + '/Calendar/Edit');
+    await page.locator('[name=Title]').fill('Schwimmen');
+    check(!(await page.locator('#RepeatDays').isVisible()), 'the days of the week only for a weekly repetition');
+    await page.locator('.mat-field', { has: page.locator('[name=Repeats]') }).locator('button').first().click();
+    await page.getByRole('option', { name: 'Wöchentlich' }).click();
+    check(await page.locator('#RepeatDays').isVisible(), 'the days of the week show up');
+    await page.locator('label', { hasText: /^ganztägig$/ }).first().click();
+    check(!(await page.locator('.mat-field', { has: page.locator('[name=StartTime]') }).isVisible()), 'no time for a whole day');
+    await save();
+    await page.goto(base + '/Calendar?view=month');
+    check(await page.locator('text=Schwimmen').count() > 0, 'the event is in the calendar');
+    await page.goto(base + '/Calendar?view=agenda');
+    check(await page.locator('text=Schwimmen').count() >= 4, 'and comes back every week');
+  });
+
+  await step('a recipe', async () => {
+    await page.goto(base + '/Recipes/Edit');
+    await page.locator('[name=Name]').fill('Waffeln');
+    await page.locator('[name=Ingredients]').fill('250 g Mehl\n1 l Milch');
+    await page.locator('input[type=file]').setInputFiles(picture);
+    await save();
+    await page.locator('[data-mf-key=more]').click();
+    await page.locator('text=312.5 g').or(page.locator('text=312,5 g')).first().waitFor();
+    check(true, 'the ingredients for one more person');
+    await page.locator('button', { hasText: 'Auf die Einkaufsliste' }).click();
+    await page.waitForTimeout(600);
+    await other.locator('.mf-item', { hasText: 'Mehl' }).waitFor();
+    check(true, 'the ingredients are on the list in the other window');
+  });
+
+  await step('a post', async () => {
+    await page.goto(base + '/Board/New');
+    await page.locator('[name=Text]').fill('Schau mal');
+    await page.locator('input[type=file]').setInputFiles([picture, { ...picture, name: 'two.jpg' }]);
+    await page.waitForTimeout(400);
+    await save();
+    await page.locator('a[data-mf-photo] img').first().waitFor();
+    check(await page.locator('a[data-mf-photo] img').first().evaluate(async i => { await i.decode(); return i.naturalWidth; }) <= 2048, 'the photo was made smaller');
+    await page.locator('a[data-mf-photo]').first().click();
+    await page.locator('dialog[open] img').waitFor();
+    check(true, 'the photo opens large');
+    await page.keyboard.press('Escape');
+    await page.locator('.mf-like').first().click();
+    await page.locator('.mf-like[aria-pressed=true]').first().waitFor();
+    check(true, 'liked without a new page');
+  });
+
+  await step('the menu', async () => {
+    if (!phone) return;
+    await page.locator('[data-nav-toggle]').first().click();
+    await page.locator('#mat-nav a', { hasText: 'Essensplan' }).click();
+    await page.waitForURL(/\/Meals/);
+    check(true, 'the menu of a phone opens and leads on');
+  });
+
+  await step('no network', async () => {
+    await page.goto(base + '/Lists');
+    await page.evaluate(() => navigator.serviceWorker?.ready.then(() => true));
+    await page.waitForTimeout(500);
+    await context.setOffline(true);
+    await page.goto(base + '/Board').catch(() => {});
+    check(await page.locator('.mf-offline-page').count() === 1, 'the offline page without a network');
+    await context.setOffline(false);
+  });
+
+  await step('the circle goes', async () => {
+    await page.goto(base + '/Circle/Edit');
+    await page.locator('main .mat-btn--danger, main [formaction*=Delete]').first().click();
+    await Promise.all([page.waitForNavigation(), page.locator('dialog[open] .mat-btn--danger, .mat-dialog .mat-btn--danger').first().click()]);
+    check(!(await page.content()).includes(name), 'the circle is gone');
+  });
+
+  const errors = problems.filter(p => !/offline|\/Board: Failed to load/.test(p));
+  check(errors.length === 0, `no errors in the console (${[...new Set(errors)].slice(0, 6).join(' | ')})`);
+  await context.close();
+  return `-- ${width} px, ${colorScheme}\n${log.join('\n')}`;
+}
+
+// one after the other: both would change the circle the same person is in
+for (const [width, scheme] of [[1280, 'light'], [390, 'dark']]) console.log(await run(width, scheme));
+await browser.close();
+if (failures) { console.error(`${failures} failed`); process.exit(1); }

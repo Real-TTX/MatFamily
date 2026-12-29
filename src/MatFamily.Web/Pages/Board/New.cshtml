@@ -1,0 +1,18 @@
+@page "/Board/New"
+@model MatFamily.Pages.Board.NewModel
+@{
+    Layout = "_MatFamilyLayout";
+    ViewData["Title"] = L["Board.New"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Board.Title"].Value, Url.Page("/Board/Index")), (L["Board.New"].Value, null) };
+    ViewData["Width"] = "narrow";
+}
+<form class="mat-form" method="post" enctype="multipart/form-data" novalidate>
+    <div id="post-fields" class="mat-form" data-mf-region>
+        <partial name="_FamilyFormSummary" model="ViewData.ModelState" />
+        <div class="mat-card"><div class="mat-card__body mat-form">
+            <mf-field name="Text" kind="textarea" rows="5" label="@L["Board.WhatIsNew"]" value="@Model.Text" maxlength="@Post.MaxLength" autofocus />
+            <partial name="_PhotoField" model='@(new PhotoChoice(L["Common.Photos"], BoardService.MaxPhotos))' />
+        </div></div>
+    </div>
+    <mf-buttons save="@L["Board.Publish"]" save-icon="send" back="@Url.Page("/Board/Index")" />
+</form>

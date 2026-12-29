@@ -1,0 +1,69 @@
+@page "/Recipes/View"
+@inject MatFamily.Hosting.FamilyAddresses Addresses
+@model MatFamily.Pages.Recipes.ViewModel
+@{
+    Layout = "_MatFamilyLayout";
+    var r = Model.Recipe;
+    var edit = Model.Family.CanEdit;
+    ViewData["Title"] = r.Name;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Recipes.Title"].Value, Url.Page("/Recipes/Index")), (r.Name, null) };
+    ViewData["PageSub"] = r.Minutes is { } min ? Dates.Duration(min) : null;
+    string For(int n) => Url.Page("/Recipes/View", new { id = r.Id, servings = n })!;
+}
+@section TopActions {
+    @if (edit)
+    {
+        <a class="mat-btn mat-btn--ghost mat-btn--icon" asp-page="/Recipes/Edit" asp-route-id="@r.Id" aria-label="@L["Common.EditNamed", r.Name]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a>
+    }
+}
+<div class="mat-cols mf-recipe" id="recipe" data-mf-region>
+    <div class="mat-col-12 mat-col-lg-5 mf-stack">
+        @if (r.PhotoId is { } photo)
+        {
+            <img class="mf-recipe__photo" src="@(HttpContext.Request.PathBase + Addresses.BrowserApi + "/photos/" + photo)" alt="@r.Name" />
+        }
+        <div class="mat-btn-row mat-btn-row--plain">
+            @if (edit)
+            {
+                <a class="mat-btn mat-btn--primary" asp-page="/Meals/Edit" asp-route-recipe="@r.Id">@Ui.Icon("calendar")<span>@L["Recipes.Plan"]</span></a>
+                <form method="post" asp-page-handler="Favorite" asp-route-id="@r.Id" asp-route-servings="@Model.Servings" asp-route-on="@(r.IsFavorite ? "false" : "true")" data-mf-live>
+                    <button type="submit" class="mat-btn mat-btn--secondary mf-fav" aria-pressed="@(r.IsFavorite ? "true" : "false")" data-mf-key="fav">@Ui.Icon("star")<span>@L["Common.Favorite"]</span></button>
+                </form>
+            }
+            @if (r.SourceUrl is not null)
+            {
+                <a class="mat-btn mat-btn--ghost" href="@r.SourceUrl" target="_blank" rel="noopener noreferrer">@Ui.Icon("external")<span>@L["Recipes.Source"]</span></a>
+            }
+        </div>
+        <form class="mat-card" method="post" asp-page-handler="Shop" asp-route-id="@r.Id" asp-route-servings="@Model.For" data-mf-live>
+            <div class="mat-card__head">
+                <h2 class="mat-card__title">@L["Recipes.Ingredients"]</h2>
+                <div class="mf-stepper" role="group" aria-label="@L["Recipes.Servings"]">
+                    <a class="mat-btn mat-btn--ghost mat-btn--icon" href="@For(Math.Max(1, Model.For - 1))" data-mf-live data-mf-key="less" aria-label="@L["Recipes.Less"]">@Ui.Icon("minus")</a>
+                    <span aria-live="polite">@L[Model.For == 1 ? "Recipes.OneServing" : "Recipes.ServingsOf", Model.For]</span>
+                    <a class="mat-btn mat-btn--ghost mat-btn--icon" href="@For(Math.Min(KitchenService.MaxServings, Model.For + 1))" data-mf-live data-mf-key="more" aria-label="@L["Recipes.More"]">@Ui.Icon("plus")</a>
+                </div>
+            </div>
+            <partial name="_Ingredients" model="new IngredientRows(Model.Ingredients, Model.Lines, edit)" />
+            @if (edit && Model.Ingredients.Count > 0)
+            {
+                <div class="mat-card__foot mf-shop">
+                    @if (Model.ShoppingLists.Count > 1)
+                    {
+                        <mf-field name="ListId" kind="select" value="@Model.ListId" options="Model.ShoppingLists" />
+                    }
+                    <button type="submit" class="mat-btn mat-btn--secondary">@Ui.Icon("cart")<span>@L["Recipes.ToList"]</span></button>
+                </div>
+            }
+        </form>
+    </div>
+    <div class="mat-col-12 mat-col-lg-7 mf-stack">
+        @if (Model.Steps.Count > 0)
+        {
+            <section class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">@L["Recipes.Steps"]</h2></div>
+                <div class="mat-card__body"><ol class="mf-steps">@foreach (var step in Model.Steps) { <li>@step</li> }</ol></div>
+            </section>
+        }
+    </div>
+</div>

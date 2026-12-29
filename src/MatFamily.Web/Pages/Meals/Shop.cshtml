@@ -1,0 +1,28 @@
+@page "/Meals/Shop"
+@model MatFamily.Pages.Meals.ShopModel
+@{
+    Layout = "_MatFamilyLayout";
+    var back = Url.Page("/Meals/Index", new { date = Model.Date });
+    ViewData["Title"] = L["Meals.Shop"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Meals.Title"].Value, back), (L["Meals.Shop"].Value, null) };
+    ViewData["Width"] = "narrow";
+}
+<form class="mat-form" method="post" novalidate>
+    <partial name="_FamilyFormSummary" model="ViewData.ModelState" />
+    @if (Model.Needs.Count == 0)
+    {
+        <div class="mat-card"><partial name="_FamilyEmpty" model="@(new EmptyStateModel(First: true, Icon: "cart", Title: L["Meals.NothingNeeded"], Text: L["Meals.NothingNeededText"]))" /></div>
+        <mf-buttons back="@back" />
+    }
+    else
+    {
+        <div class="mat-card">
+            <partial name="_Ingredients" model="new IngredientRows(Model.Needs, Model.Lines, true)" />
+        </div>
+        @if (Model.ShoppingLists.Count > 1)
+        {
+            <div class="mat-card"><div class="mat-card__body"><mf-field name="ListId" kind="select" label="@L["Recipes.WhichList"]" value="@Model.ListId" options="Model.ShoppingLists" /></div></div>
+        }
+        <mf-buttons save="@L["Recipes.ToList"]" save-icon="cart" back="@back" />
+    }
+</form>

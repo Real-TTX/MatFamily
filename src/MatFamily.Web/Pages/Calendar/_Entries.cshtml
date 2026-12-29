@@ -1,0 +1,18 @@
+@model DayEntries
+@if (Model.Items.Count > 0)
+{
+    <ul class="mf-entries @(Model.Large ? "mf-entries--lg" : "")">
+        @foreach (var e in Model.Items)
+        {
+            var time = Model.Short ? e.Begin : e.When;
+            <li>
+                <a class="mf-entry @Palette.Class(e.Color)" href="@e.Url" title="@e.Title">
+                    @if (e.Icon is not null) { @Ui.Icon(e.Icon) }
+                    @if (time.Length > 0) { <span class="mf-entry__time">@time</span> }
+                    <span class="mf-entry__title">@e.Title</span>
+                    @if (Model.Large) { <partial name="_Faces" model="e.Members" /> }
+                </a>
+            </li>
+        }
+    </ul>
+}

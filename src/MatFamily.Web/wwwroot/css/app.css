@@ -1,0 +1,351 @@
+/* ==========================================================================
+   MatFamily: the colour of the app, the colours of its people, and the few styles only this app has (prefix mf-).
+   Everything else is the toolkit (matui.css). No literal colours here except the accent and the palette of the people: the rest are --mat-* tokens.
+   ========================================================================== */
+
+/* The accent: old rose. White text on it reaches 5.2:1 (AA); the toolkit derives hover, tints and the dark mode from it. */
+[data-app="matfamily"] { --mat-app-accent: #b0506e; }
+
+/* ---- The colours of people, lists and circles (Services/Palette.cs, the same order) --------------------------------- */
+.fam-c1 { --fam: #b0506e; }
+.fam-c2 { --fam: #1d6fb8; }
+.fam-c3 { --fam: #2e7d4f; }
+.fam-c4 { --fam: #b45309; }
+.fam-c5 { --fam: #7a4fc0; }
+.fam-c6 { --fam: #0f7a80; }
+.fam-c7 { --fam: #c2362b; }
+.fam-c8 { --fam: #5b6b1f; }
+.fam-c9 { --fam: #a13d9c; }
+.fam-c10 { --fam: #5a6472; }
+/* the colour as a tint behind text, and as an icon on that tint (lighter in the dark, darker in the light) */
+[class*="fam-c"] { --fam-soft: color-mix(in srgb, var(--fam) 13%, var(--mat-surface)); --fam-ink: color-mix(in oklab, var(--fam) 72%, var(--mat-text)); }
+
+/* from the first frame: the toolkit writes data-colour into --mat-swatch only when its script runs (no inline styles under the CSP) */
+.mat-icon[data-colour="#b0506e" i] { --mat-swatch: #b0506e; }
+.mat-icon[data-colour="#1d6fb8" i] { --mat-swatch: #1d6fb8; }
+.mat-icon[data-colour="#2e7d4f" i] { --mat-swatch: #2e7d4f; }
+.mat-icon[data-colour="#b45309" i] { --mat-swatch: #b45309; }
+.mat-icon[data-colour="#7a4fc0" i] { --mat-swatch: #7a4fc0; }
+.mat-icon[data-colour="#0f7a80" i] { --mat-swatch: #0f7a80; }
+.mat-icon[data-colour="#c2362b" i] { --mat-swatch: #c2362b; }
+.mat-icon[data-colour="#5b6b1f" i] { --mat-swatch: #5b6b1f; }
+.mat-icon[data-colour="#a13d9c" i] { --mat-swatch: #a13d9c; }
+.mat-icon[data-colour="#5a6472" i] { --mat-swatch: #5a6472; }
+
+/* ---- Small things ---------------------------------------------------------------------------------------------------- */
+.mf-stack { display: flex; flex-direction: column; gap: var(--mat-gap, var(--mat-space-4)); min-width: 0; }
+.mf-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mat-space-3); }
+.mf-self-start { align-self: flex-start; }
+/* a title with its icon, and rows that go to the edge of a card and keep its corners */
+.mat-card__title:has(> .mat-icon) { display: flex; align-items: center; gap: var(--mat-space-2); }
+.mat-card:has(> .mat-itemlist, > form > .mat-itemlist) { overflow: clip; }
+.mat-card > .mat-itemlist, .mat-card > form > .mat-itemlist { border-block-color: transparent; }
+.mf-more { margin-left: auto; font-size: var(--mat-fs-sm); font-weight: 560; }
+.mf-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5; }
+.mf-text--lg { font-size: var(--mat-fs-lg); }
+.mf-intro { max-width: 80ch; margin: 0 0 var(--mat-space-4); }
+.mf-center { justify-content: center; }
+.mf-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mat-space-3); align-items: start; }
+.mf-pair[hidden] { display: none; }
+.mf-inline { width: 14px; height: 14px; font-size: 14px; vertical-align: -2px; }
+.mf-clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mf-url { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mat-text-muted); font-size: var(--mat-fs-xs); }
+.mf-dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--mat-space-2) var(--mat-space-4); margin: 0; }
+.mf-dl dt { color: var(--mat-text-muted); }
+.mf-dl dd { margin: 0; overflow-wrap: anywhere; }
+.mf-btn-row { margin-top: var(--mat-space-4); }
+/* the code of a device sign-in (/Account/Apps/Link): read off the screen of the app and compared */
+.mf-device-code { margin: 0 0 var(--mat-space-4); font-family: var(--mat-mono); font-size: var(--mat-fs-3xl); font-weight: 700; letter-spacing: .15em; text-align: center; overflow-wrap: anywhere; }
+.mf-device-code + .mf-dl { margin: 0 0 var(--mat-space-4); }
+
+/* the line over a list or under a post: a field and its button */
+.mf-add { display: flex; gap: var(--mat-space-2); margin: 0 0 var(--mat-space-4); }
+.mf-add .mat-input { flex: 1 1 auto; min-width: 0; }
+.mf-add .mat-btn { flex: none; }
+.mf-stack + .mf-add { margin: var(--mat-space-4) 0 0; }
+
+/* the heading of a group in a card (a shelf of the shop, "done", comments) */
+.mf-groupname, .mf-groupname h2 { margin: 0; font-size: var(--mat-fs-sm); font-weight: 650; color: var(--mat-text-muted); }
+.mf-groupname { padding: var(--mat-space-3) var(--mat-space-4) var(--mat-space-1); }
+.mf-groupname--row { display: flex; align-items: center; justify-content: space-between; gap: var(--mat-space-2); }
+
+/* ---- People ------------------------------------------------------------------------------------------------------------ */
+.mf-avatar { background: var(--fam); color: #fff; font-weight: 650; }
+.mf-faces { flex: none; margin-left: auto; }
+.mf-tile.mat-item__tile { background: var(--fam-soft); color: var(--fam-ink); }
+
+/* people to choose from (checks) or to look at (links): a face and a name; a day of the week has the same shape */
+.mf-people { display: flex; flex-wrap: wrap; gap: var(--mat-space-2); }
+.mf-person {
+  position: relative; display: inline-flex; align-items: center; gap: var(--mat-space-2); min-height: 40px; padding: 0 var(--mat-space-3) 0 6px;
+  border: 1.5px solid var(--mat-border); border-radius: 999px; background: var(--mat-surface); color: var(--mat-text); font-size: var(--mat-fs-sm); font-weight: 560; cursor: pointer;
+}
+.mf-person:hover { background: var(--mat-surface-2); text-decoration: none; }
+.mf-person:not([class*="fam-c"]) { padding-left: var(--mat-space-3); }
+.mf-person input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.mf-person:has(input:checked), .mf-person.is-active { border-color: var(--fam, var(--mat-accent)); background: var(--fam-soft, var(--mat-accent-soft-strong)); }
+.mf-person:not(:has(input:checked)):has(input) .mat-avatar { opacity: .55; }
+.mf-person:has(input:focus-visible), .mf-person:focus-visible { outline: none; box-shadow: var(--mat-focus-ring); }
+.mf-person--day { min-width: 44px; justify-content: center; padding-inline: var(--mat-space-2) !important; }
+.mf-people--strip { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--mat-space-1)); padding: 2px var(--mat-space-1); }
+.mf-people--strip::-webkit-scrollbar { display: none; }
+.mf-people--strip .mf-person { flex: none; min-height: 38px; }
+
+.mf-colors { display: flex; flex-wrap: wrap; gap: var(--mat-space-2); }
+.mf-color { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; }
+.mf-color input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.mf-color span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--fam); color: #fff; pointer-events: none; }
+.mf-color .mat-icon { opacity: 0; }
+.mf-color input:checked + span { box-shadow: 0 0 0 2px var(--mat-surface), 0 0 0 4px var(--fam); }
+.mf-color input:checked + span .mat-icon { opacity: 1; }
+.mf-color input:focus-visible + span { box-shadow: 0 0 0 2px var(--mat-surface), 0 0 0 5px var(--mat-text); }
+
+/* another circle in the menu: a button that looks like an item (it changes something, so it is no link) */
+.mf-nav-switch { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+
+/* ---- Lists -------------------------------------------------------------------------------------------------------------- */
+.mf-item { display: flex; align-items: center; }
+.mf-item .mat-item__main { flex: 1 1 auto; min-width: 0; padding-left: var(--mat-space-2); }
+.mf-item .mat-item__text { display: flex; flex-wrap: wrap; gap: 0 var(--mat-space-2); align-items: center; min-width: 0; }
+.mf-qty { margin-left: var(--mat-space-1); color: var(--mat-text-muted); font-weight: 500; font-size: var(--mat-fs-sm); }
+.mf-check {
+  position: relative; flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-left: var(--mat-space-4); padding: 0;
+  border: 2px solid var(--mat-border-strong); border-radius: 50%; background: transparent; color: var(--mat-on-accent); cursor: pointer;
+  transition: background var(--mat-dur-fast) var(--mat-ease), border-color var(--mat-dur-fast) var(--mat-ease);
+}
+/* the finger may miss by a little */
+.mf-check::before { content: ""; position: absolute; inset: -12px; border-radius: 50%; }
+.mf-check .mat-icon { width: 14px; height: 14px; stroke-width: 3; opacity: 0; }
+.mf-check:hover { border-color: var(--mat-accent); }
+.is-done > .mf-check { background: var(--mat-accent); border-color: var(--mat-accent); }
+.is-done > .mf-check .mat-icon { opacity: 1; }
+.is-done .mat-item__title { color: var(--mat-text-muted); text-decoration: line-through; font-weight: 500; }
+.mf-due--overdue { color: var(--mat-danger-text); font-weight: 600; }
+.mf-due--today { color: var(--mat-accent-text); font-weight: 600; }
+
+/* ---- Events in a list --------------------------------------------------------------------------------------------------- */
+.mf-occ .mat-item__main { position: relative; }
+.mf-occ__bar.mat-item__lead { width: 5px; min-width: 5px; height: auto; align-self: stretch; margin-block: 2px; border-radius: 3px; background: var(--fam); }
+.mf-occ__mark { flex: none; margin-left: auto; color: var(--fam-ink); font-size: 1.2rem; }
+
+/* ---- The calendar ------------------------------------------------------------------------------------------------------- */
+.mf-cal { display: flex; flex-direction: column; gap: var(--mat-space-3); }
+.mf-cal__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mat-space-2) var(--mat-space-3); }
+.mf-cal__nav { display: inline-flex; align-items: center; gap: var(--mat-space-1); }
+.mf-cal__title { margin: 0; font-size: var(--mat-fs-xl); font-weight: 700; flex: 1 1 auto; }
+.mf-cal__title small { margin-left: var(--mat-space-1); font-size: var(--mat-fs-sm); font-weight: 500; color: var(--mat-text-muted); }
+.mf-cal__grid { display: flex; flex-direction: column; border: 1px solid var(--mat-border); border-radius: var(--mat-radius-lg); overflow: hidden; background: var(--mat-surface); }
+.mf-cal__row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.mf-cal__row + .mf-cal__row { border-top: 1px solid var(--mat-border); }
+.mf-cal__row--head { background: var(--mat-surface-2); }
+.mf-cal__wd { padding: var(--mat-space-1) var(--mat-space-2); font-size: var(--mat-fs-xs); font-weight: 600; color: var(--mat-text-muted); }
+.mf-cal__day { position: relative; min-height: 116px; min-width: 0; padding: 2px 4px 6px; display: flex; flex-direction: column; gap: 2px; }
+.mf-cal__day + .mf-cal__day { border-left: 1px solid var(--mat-border); }
+.mf-cal__day.is-outside { background: var(--mat-surface-2); }
+.mf-cal__day.is-outside .mf-cal__dnum { color: var(--mat-text-muted); font-weight: 500; }
+.mf-cal__num { display: inline-flex; align-self: flex-start; align-items: center; gap: var(--mat-space-1); min-height: 30px; padding: 0 4px; border-radius: var(--mat-radius); color: var(--mat-text); font-size: var(--mat-fs-sm); }
+.mf-cal__num:hover { text-decoration: none; background: var(--mat-surface-3); }
+.mf-cal__dnum { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px; font-weight: 600; }
+.mf-cal__day.is-today .mf-cal__dnum { background: var(--mat-accent); color: var(--mat-on-accent); }
+.mf-cal__dow { color: var(--mat-text-muted); }
+.mf-cal--month .mf-cal__dow { display: none; }
+.mf-cal__dots { display: none; }
+.mf-cal__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--fam); }
+.mf-cal__add { position: absolute; top: 3px; right: 4px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--mat-radius); color: var(--mat-text-muted); opacity: 0; transition: opacity var(--mat-dur-fast) var(--mat-ease); }
+.mf-cal__day:hover .mf-cal__add, .mf-cal__add:focus-visible { opacity: 1; }
+.mf-cal__add:hover { background: var(--mat-surface-3); color: var(--mat-accent-text); }
+.mf-cal__chosen { display: none; }
+.mf-cal--week .mf-cal__row--head { display: none; }
+.mf-cal--week .mf-cal__day { min-height: 320px; }
+
+/* the entries of a day: small in the grid, as high as a finger in a list (mf-entries--lg) */
+.mf-entries { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.mf-entry { display: flex; align-items: baseline; gap: 4px; min-width: 0; padding: 2px 5px; border-left: 3px solid var(--fam); border-radius: var(--mat-radius-sm); background: var(--fam-soft); color: var(--mat-text); font-size: var(--mat-fs-xs); line-height: 1.45; }
+.mf-entry:hover { text-decoration: none; background: color-mix(in srgb, var(--fam) 22%, var(--mat-surface)); }
+.mf-entry__time { flex: none; color: var(--mat-text-muted); font-variant-numeric: tabular-nums; }
+.mf-entry__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 560; }
+.mf-entry > .mat-icon { flex: none; align-self: center; width: 13px; height: 13px; color: var(--fam-ink); }
+.mf-cal--week .mf-entry { flex-wrap: wrap; }
+.mf-cal--week .mf-entry__title { white-space: normal; overflow-wrap: anywhere; }
+.mf-entries--lg { gap: var(--mat-space-2); }
+.mf-entries--lg .mf-entry { align-items: center; gap: var(--mat-space-3); min-height: 48px; padding: var(--mat-space-2) var(--mat-space-3); border-left-width: 5px; border-radius: var(--mat-radius); font-size: var(--mat-fs-md); }
+.mf-entries--lg .mf-entry__time { font-size: var(--mat-fs-sm); }
+.mf-entries--lg .mf-entry > .mat-icon { width: 18px; height: 18px; }
+
+.mf-agenda { display: flex; flex-direction: column; gap: var(--mat-space-4); }
+.mf-agenda__day { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--mat-space-3); }
+.mf-agenda__date { display: flex; align-items: center; gap: var(--mat-space-2); align-self: start; margin: 0; min-height: 48px; font-size: var(--mat-fs-sm); font-weight: 600; color: var(--mat-text-muted); }
+.mf-agenda__num { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; font-size: var(--mat-fs-lg); font-weight: 700; color: var(--mat-text); }
+.is-today .mf-agenda__num { background: var(--mat-accent); color: var(--mat-on-accent); }
+
+/* ---- The meals of a week -------------------------------------------------------------------------------------------------- */
+.mf-week__day { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: var(--mat-space-2); min-height: 60px; padding: var(--mat-space-1) var(--mat-space-2) var(--mat-space-1) var(--mat-space-3); }
+.mf-week__day + .mf-week__day { border-top: 1px solid var(--mat-border); }
+.mf-week__date { display: flex; flex-direction: column; align-items: center; align-self: start; margin: 0; padding-top: 6px; font-size: var(--mat-fs-xs); font-weight: 560; color: var(--mat-text-muted); }
+.mf-week__date strong { display: grid; place-items: center; min-width: 28px; height: 28px; border-radius: 14px; font-size: var(--mat-fs-md); color: var(--mat-text); }
+.mf-week__day.is-today strong { background: var(--mat-accent); color: var(--mat-on-accent); }
+.mf-week__meals .mat-itemlist { --mat-item-pad: var(--mat-space-2); --mat-item-line: transparent; border: 0; background: none; }
+.mf-week .mat-item__main { padding-block: var(--mat-space-1); }
+
+/* ---- Recipes --------------------------------------------------------------------------------------------------------------- */
+.mf-recipes { grid-template-columns: repeat(auto-fill, minmax(min(46%, 200px), 1fr)); }
+.mf-star { width: 15px; height: 15px; margin-right: 4px; color: var(--mat-warning); fill: currentColor; vertical-align: -2px; }
+.mf-recipe__photo { display: block; width: 100%; height: auto; max-height: 360px; object-fit: cover; border-radius: var(--mat-radius-lg); }
+.mf-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: var(--mat-space-4); }
+.mf-steps li { position: relative; padding-left: 44px; min-height: 30px; line-height: 1.55; overflow-wrap: anywhere; counter-increment: step; }
+.mf-steps li::before { content: counter(step); position: absolute; left: 0; top: -2px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--mat-accent-soft-strong); color: var(--mat-accent-text); font-weight: 700; font-size: var(--mat-fs-sm); }
+.mf-stepper { display: flex; align-items: center; gap: var(--mat-space-1); margin-left: auto; font-size: var(--mat-fs-sm); font-weight: 600; white-space: nowrap; }
+.mf-stepper .mat-icon { color: var(--mat-text); }
+.mf-shop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mat-space-3); }
+.mf-shop .mat-field { flex: 1 1 160px; margin: 0; }
+/* what is ticked goes onto the list, what is not is at home */
+.mf-ingredients .mat-item__main:has(.mat-item__check:not(:checked)) .mat-item__title { color: var(--mat-text-muted); text-decoration: line-through; }
+.mf-ingredients .mat-item__main:has(.mat-item__check:checked) { background: none; }
+.mf-ingredients .mat-item__main:has(.mat-item__check:checked) .mat-item__title { color: var(--mat-text); text-decoration: none; }
+.mf-fav[aria-pressed="true"] .mat-icon { color: var(--mat-warning); fill: currentColor; }
+
+/* ---- The board --------------------------------------------------------------------------------------------------------------- */
+a.mf-compose { display: flex; align-items: center; gap: var(--mat-space-3); min-height: 60px; padding: var(--mat-space-2) var(--mat-space-4); color: var(--mat-text-muted); }
+.mf-compose > .mat-icon { margin-left: auto; font-size: 1.3rem; }
+.mf-post__body { display: grid; gap: var(--mat-space-3); }
+.mf-post__head { display: flex; align-items: center; gap: var(--mat-space-3); }
+.mf-post__head .mat-avatar { width: 38px; height: 38px; font-size: var(--mat-fs-sm); }
+.mf-post__who { display: grid; flex: 1 1 auto; min-width: 0; }
+.mf-post__foot { display: flex; align-items: center; gap: var(--mat-space-1); margin: 0 calc(-1 * var(--mat-space-3)) calc(-1 * var(--mat-space-2)); }
+.mf-like[aria-pressed="true"] { color: var(--mat-accent-text); }
+.mf-like[aria-pressed="true"] .mat-icon { fill: currentColor; }
+.mf-photos { display: grid; gap: 4px; border-radius: var(--mat-radius-lg); overflow: hidden; }
+.mf-photos a { position: relative; display: block; min-width: 0; aspect-ratio: 1; background: var(--mat-surface-3); cursor: zoom-in; }
+.mf-photos a[hidden] { display: none; }
+.mf-photos img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mf-photos--1 a { aspect-ratio: auto; }
+.mf-photos--1 img { height: auto; max-height: 520px; }
+.mf-photos--2, .mf-photos--4 { grid-template-columns: 1fr 1fr; }
+.mf-photos--3 { grid-template-columns: 2fr 1fr; }
+.mf-photos--3 a:first-child { grid-row: span 2; aspect-ratio: auto; }
+.mf-photos--5, .mf-photos--6, .mf-photos--7, .mf-photos--8, .mf-photos--9, .mf-photos--10 { grid-template-columns: repeat(3, 1fr); }
+.mf-photos__more { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / .5); color: #fff; font-size: var(--mat-fs-2xl); font-weight: 700; }
+.mf-comments { list-style: none; margin: 0; padding: var(--mat-space-2) var(--mat-space-4) var(--mat-space-4); display: grid; gap: var(--mat-space-3); }
+.mf-comments li { display: flex; align-items: flex-start; gap: var(--mat-space-2); }
+.mf-comment { flex: 1 1 auto; min-width: 0; padding: var(--mat-space-2) var(--mat-space-3); border-radius: var(--mat-radius-lg); background: var(--mat-surface-2); }
+
+/* a photo as large as the window (family.js) */
+.mf-photo { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(0 0 0 / .94); overflow: hidden; }
+.mf-photo::backdrop { background: rgb(0 0 0 / .94); }
+.mf-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.mf-photo__btn { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgb(0 0 0 / .5); color: #fff; font-size: 1.4rem; cursor: pointer; }
+.mf-photo__btn:hover { background: rgb(60 60 60 / .8); }
+.mf-photo__close { top: calc(var(--mat-space-3) + env(safe-area-inset-top)); right: calc(var(--mat-space-3) + env(safe-area-inset-right)); }
+.mf-photo__prev, .mf-photo__next { top: 50%; transform: translateY(-50%); }
+.mf-photo__prev { left: var(--mat-space-3); }
+.mf-photo__next { right: var(--mat-space-3); }
+
+/* ---- The circle ------------------------------------------------------------------------------------------------------------- */
+.mf-invites { list-style: none; margin: 0; padding: 0; }
+.mf-invites li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mat-space-2) var(--mat-space-4); padding: var(--mat-space-3) var(--mat-space-5); border-bottom: 1px solid var(--mat-border); }
+.mf-invites__what { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; }
+.mf-invites__do { display: flex; flex-wrap: wrap; gap: var(--mat-space-2); }
+.mf-join { display: grid; justify-items: center; gap: var(--mat-space-3); padding-block: var(--mat-space-6); text-align: center; }
+.mf-join h2, .mf-join p { margin: 0; }
+
+/* ---- The start page for visitors, the pages without a menu --------------------------------------------------------------- */
+.mf-landing { padding-inline: max(var(--mat-space-4), (100% - 960px) / 2); }
+.mf-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--mat-space-3); padding: var(--mat-space-8) var(--mat-space-4) var(--mat-space-6); }
+.mf-hero h1 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); }
+.mf-hero__lead { max-width: 60ch; margin: 0; color: var(--mat-text-muted); font-size: var(--mat-fs-lg); }
+.mf-hero__actions { justify-content: center; }
+.mf-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--mat-space-4); width: 100%; padding: 0 var(--mat-space-4) var(--mat-space-6); }
+.mf-features h2 { display: flex; align-items: center; gap: var(--mat-space-2); margin: 0 0 var(--mat-space-2); font-size: var(--mat-fs-md); }
+.mf-features h2 .mat-icon { color: var(--mat-accent-text); }
+.mf-features p { margin: 0; color: var(--mat-text-muted); }
+.mf-auth-foot { display: flex; flex-direction: column; align-items: center; gap: var(--mat-space-2); }
+.mf-lang { margin: 0; }
+.mf-lang .mat-seg__btn { min-width: 44px; }
+/* the offline page says it in one language (shell.js knows which) */
+html[lang="de"] .mf-offline-page [lang="en"], html[lang="en"] .mf-offline-page [lang="de"] { display: none; }
+
+/* the word mark at the top of the menu: the light one on light surfaces, the dark one in dark mode (explicit, or the system's while the theme is "system") */
+.mf-brandmark { display: block; height: 40px; width: auto; }
+.mf-brandmark--dark { display: none; }
+:root[data-theme="dark"] .mf-brandmark--light { display: none; }
+:root[data-theme="dark"] .mf-brandmark--dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .mf-brandmark--light { display: none; }
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .mf-brandmark--dark { display: block; }
+}
+
+/* ---- Tools of a list in the top bar --------------------------------------------------------------------------------------- */
+.mf-topbtn { position: relative; }
+.mf-topbtn.is-active { color: var(--mat-accent-text); }
+.mf-topbtn__dot { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--mat-accent); box-shadow: 0 0 0 2px var(--mat-surface); }
+
+/* ---- From one page to the next ---------------------------------------------------------------------------------------------- */
+/* Every view is a page of its own. The browser changes them with a view transition (same origin, not a reload): the menu and the top bar stay where they are
+   and change only where they differ (the highlighted item, the breadcrumb), the content fades over with a small rise, so opening a list does not blink.
+   Browsers without it change the page as before; with reduced motion there is no transition. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+.mat-nav { view-transition-name: mf-nav; }
+.mat-topbar { view-transition-name: mf-topbar; }
+.mat-main { view-transition-name: mf-main; }
+::view-transition-group(*) { animation-duration: var(--mat-dur); }
+/* the rest (the glow of the page, the frame of the app) is the same on both pages: no cross-fade, which would let the white of the window shine through */
+::view-transition-old(root) { animation: none; opacity: 0; }
+::view-transition-new(root) { animation: none; }
+::view-transition-old(mf-main) { animation: mf-page-out 80ms ease-in both; }
+::view-transition-new(mf-main) { animation: mf-page-in var(--mat-dur) var(--mat-ease) 60ms both; }
+@keyframes mf-page-out { to { opacity: 0; } }
+@keyframes mf-page-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* ---- No zoom on a phone (PWA) ------------------------------------------------------------------------------------------------ */
+/* iOS zooms into a field whose text is smaller than 16 px as soon as it gets the focus, and a double tap zooms the page:
+   on a touch screen every field has 16 px, a tap is a tap (the pinch zoom stays, for those who need it), and iOS does not enlarge text on its own. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (pointer: coarse) {
+  html, body { touch-action: manipulation; }
+  input, textarea, select, .mat-input, .mat-select, .mat-textarea { font-size: max(16px, 1em); }
+  .mf-cal__add { display: none; }
+}
+
+/* ---- Phones ------------------------------------------------------------------------------------------------------------------- */
+/* A button with mf-btn-collapse keeps its label for screen readers (aria-label) and as the tooltip, and shows the icon only below 600 px. */
+@media (max-width: 599px) {
+  .mf-btn-collapse > span { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .mf-btn-collapse { min-width: var(--mat-control-h); padding-inline: 0; justify-content: center; }
+  .mat-page__head { flex-wrap: wrap; }
+  /* the top bar holds the menu button and the tools: the title of the page stands right under it */
+  .mat-topbar .mat-crumbs { display: none; }
+  .mat-topbar .mat-topbar__actions { margin-left: auto; }
+
+  .mf-cal__title { flex-basis: 100%; }
+  .mf-cal__bar .mat-seg { margin-left: auto; }
+  .mf-cal__bar .mat-seg__btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  /* the month: numbers with dots, the entries of the chosen day under it */
+  .mf-cal--month .mf-cal__day { min-height: 0; padding: 2px; }
+  .mf-cal--month .mf-cal__day + .mf-cal__day { border-left: 0; }
+  .mf-cal--month .mf-cal__row + .mf-cal__row { border-top: 0; }
+  .mf-cal--month .mf-cal__row--head { background: none; }
+  .mf-cal--month .mf-cal__day.is-outside { background: none; }
+  .mf-cal--month .mf-cal__day.is-outside .mf-cal__num { opacity: .6; }
+  .mf-cal--month .mf-cal__wd { text-align: center; padding: var(--mat-space-2) 0 0; }
+  .mf-cal--month .mf-cal__grid .mf-entries, .mf-cal--month .mf-cal__grid .mf-cal__add { display: none; }
+  .mf-cal--month .mf-cal__num { flex-direction: column; justify-content: center; align-self: stretch; gap: 3px; min-height: 48px; padding: 4px 0; }
+  .mf-cal--month .mf-cal__day.is-selected .mf-cal__num { background: var(--mat-accent-soft-strong); }
+  .mf-cal--month .mf-cal__dots { display: flex; gap: 3px; height: 6px; }
+  .mf-cal__chosen { display: block; }
+  .mf-cal__chosen h2 { margin: var(--mat-space-1) 0 var(--mat-space-2); font-size: var(--mat-fs-md); }
+  .mf-cal__chosen p { margin: 0; }
+  /* the week: a day under the other */
+  .mf-cal--week .mf-cal__row { grid-template-columns: 1fr; }
+  .mf-cal--week .mf-cal__day { min-height: 52px; padding: var(--mat-space-2); flex-direction: row; gap: var(--mat-space-2); }
+  .mf-cal--week .mf-cal__day + .mf-cal__day { border-left: 0; border-top: 1px solid var(--mat-border); }
+  .mf-cal--week .mf-cal__num { flex: none; width: 44px; flex-direction: column; align-items: center; gap: 0; }
+  .mf-cal--week .mf-entries { flex: 1 1 auto; gap: var(--mat-space-1); }
+  .mf-cal--week .mf-entry { align-items: center; flex-wrap: nowrap; min-height: 44px; padding: 6px 10px; font-size: var(--mat-fs-sm); }
+  .mf-agenda__day { grid-template-columns: 1fr; gap: 0; }
+  .mf-agenda__date { min-height: 40px; }
+
+  .mf-post__foot { margin-bottom: calc(-1 * var(--mat-space-3)); }
+  .mf-recipes { gap: var(--mat-space-3); }
+}

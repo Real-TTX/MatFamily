@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" data-app="matfamily" data-look="airy">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <!-- the colour of the page (airy has no glow on a phone): the status bar of an installed app runs into it without a seam; app pages set it from matui.js -->
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eee6e7" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a1315" />
+  <title>MatFamily · Offline</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/matui/matui.css" />
+  <link rel="stylesheet" href="/_content/MatFamily.Web/css/app.css" />
+</head>
+<body>
+  <!-- Shown by the service worker when a page cannot be loaded. The texts are in English and German; shell.js shows the language the app had. -->
+  <main class="mat-auth mf-offline-page">
+    <div class="mat-auth__card">
+      <div class="mat-auth__brand">
+        <img class="mf-brandmark mf-brandmark--light" src="/img/logo/matfamily-logo.svg" alt="MatFamily" width="172" height="40" />
+        <img class="mf-brandmark mf-brandmark--dark" src="/img/logo/matfamily-logo-dark.svg" alt="MatFamily" width="172" height="40" />
+        <h1>Offline</h1>
+        <p class="mat-muted" lang="en">No connection. MatFamily is back as soon as the network is.</p>
+        <p class="mat-muted" lang="de">Keine Verbindung. Sobald das Netz zurück ist, ist MatFamily wieder da.</p>
+      </div>
+      <div class="mat-btn-row mat-btn-row--plain mf-center">
+        <a class="mat-btn mat-btn--secondary" href="/Home"><span lang="en">Try again</span><span lang="de">Erneut versuchen</span></a>
+      </div>
+    </div>
+  </main>
+  <script src="/_content/MatFamily.Web/js/shell.js"></script>
+</body>
+</html>
