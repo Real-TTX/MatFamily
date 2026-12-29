@@ -218,6 +218,7 @@ app.MapMatFamilyWeb();
 var appsApi = app.AppsGroup();
 appsApi.MapDeviceSignIn();
 var appPolicy = new AuthorizationPolicyBuilder(MatFamily.Services.Apps.AppTokenHandler.SchemeName).RequireAuthenticatedUser().Build();
+appsApi.MapDeviceSignOut(appPolicy);
 appsApi.MapAppsApi(my => my.RequireAuthorization(appPolicy));
 app.MapMatPlatform();
 app.MapRazorPages();

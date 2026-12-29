@@ -32,7 +32,10 @@ public sealed record CircleDetail(long Id, string Name, string Color, string Rol
 
 public sealed record InviteRecord(long Id, string Url, string Role, long? MemberId, DateTime Expires);
 
-public sealed record OccurrenceRecord(long? EventId, string Date, string Title, string Start, string? StartTime, string End, string? EndTime, string? Location, bool Repeats, bool IsPrivate, IReadOnlyList<long> Members);
+public sealed record OccurrenceRecord(long? EventId, string Date, string Title, string Start, string? StartTime, string End, string? EndTime, string? Location, bool Repeats, bool IsPrivate, IReadOnlyList<long> Members, int? Reminder);
+
+/// <summary>A group of a shopping list, in the order of a walk through the shop.</summary>
+public sealed record AisleRecord(int Id, string Name);
 
 /// <summary><c>Rule</c> is the small RRULE of docs/APP-API.md; <c>RuleText</c> says it in words.</summary>
 public sealed record EventRecord(
@@ -48,7 +51,7 @@ public sealed record ListDetail(ListRecord List, IReadOnlyList<ItemRecord> Items
 
 public sealed record RecipeRecord(long Id, string Name, int Servings, int? Minutes, bool Favorite, long? Photo);
 
-public sealed record RecipeDetail(long Id, string Name, int Servings, int? Minutes, bool Favorite, long? Photo, string Ingredients, string Steps, string? Source);
+public sealed record RecipeDetail(long Id, string Name, int Servings, int? Minutes, bool Favorite, long? Photo, string Ingredients, string Steps, string? Source, int For, IReadOnlyList<string> Lines);
 
 public sealed record MealRecord(long Id, string Date, string Kind, string Text, long? RecipeId, string Title);
 
@@ -82,7 +85,7 @@ public static class Records
     public static CircleDetail Of(FamilyContext f) => new(f.CircleId, f.Circle.Name, f.Circle.Color, Name(f.Me.Role), f.Me.Id, [.. f.Members.Select(m => Of(f, m))]);
 
     public static OccurrenceRecord Of(Occurrence o)
-        => new(o.EventId, Dates.Iso(o.Date), o.Title, Dates.Iso(o.Start), Time(o.StartTime), Dates.Iso(o.End), Time(o.EndTime), o.Location, o.Repeats, o.IsPrivate, [.. o.Members.Select(m => m.Id)]);
+        => new(o.EventId, Dates.Iso(o.Date), o.Title, Dates.Iso(o.Start), Time(o.StartTime), Dates.Iso(o.End), Time(o.EndTime), o.Location, o.Repeats, o.IsPrivate, [.. o.Members.Select(m => m.Id)], o.Reminder);
 
     public static EventRecord Of(FamilyContext f, CalendarEvent e)
         => new(e.Id, e.Title, Dates.Iso(e.StartDate), Time(e.StartTime), Dates.Iso(e.EndDate), Time(e.EndTime), e.Location, e.Notes, e.Rule, RepeatText.Of(e.Rule, e.StartDate), e.IsPrivate, e.ReminderMinutes,
@@ -95,7 +98,11 @@ public static class Records
 
     public static RecipeRecord Of(Recipe r) => new(r.Id, r.Name, r.Servings, r.Minutes, r.IsFavorite, r.PhotoId);
 
-    public static RecipeDetail Detail(Recipe r) => new(r.Id, r.Name, r.Servings, r.Minutes, r.IsFavorite, r.PhotoId, r.Ingredients, r.Steps, r.SourceUrl);
+    public static RecipeDetail Detail(Recipe r) => Detail(r, r.Servings);
+
+    /// <summary><c>Ingredients</c> as they were typed, <c>Lines</c> for that many <paramref name="servings"/>.</summary>
+    public static RecipeDetail Detail(Recipe r, int servings)
+        => new(r.Id, r.Name, r.Servings, r.Minutes, r.IsFavorite, r.PhotoId, r.Ingredients, r.Steps, r.SourceUrl, servings, [.. KitchenService.Ingredients(r, servings).Select(KitchenService.Line)]);
 
     public static MealRecord Of(Meal m) => new(m.Id, Dates.Iso(m.Date), Name(m.Kind), m.Text, m.RecipeId, FamilyText.MealTitle(m));
 

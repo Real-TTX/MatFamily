@@ -54,6 +54,7 @@ public static class AppsApi
                 circles = (await circles.ListAsync(ct)).Select(Records.Of),
                 current = current?.CircleId,
                 colors = Palette.Colors,
+                aisles = Aisles.InOrder.Select(a => new AisleRecord((int)a, FamilyText.AisleName(a))),
                 features = new[] { "circles", "calendar", "lists", "recipes", "meals", "board", "live" },
             });
         });
@@ -197,8 +198,8 @@ public static class AppsApi
     private static void MapKitchen(RouteGroupBuilder circle)
     {
         circle.MapGet("recipes", async (string? q, HttpContext http, KitchenService kitchen) => Ok((await kitchen.RecipesAsync(Family(http), q, http.RequestAborted)).Select(Records.Of)));
-        circle.MapGet("recipes/{id:long}", async (long id, HttpContext http, KitchenService kitchen) =>
-            await kitchen.FindAsync(Family(http), id, http.RequestAborted) is { } r ? Ok(Records.Detail(r)) : Fail(ApiFailure.NotFound()));
+        circle.MapGet("recipes/{id:long}", async (long id, int? servings, HttpContext http, KitchenService kitchen) =>
+            await kitchen.FindAsync(Family(http), id, http.RequestAborted) is { } r ? Ok(Records.Detail(r, Math.Clamp(servings ?? r.Servings, 1, 100))) : Fail(ApiFailure.NotFound()));
         circle.MapPost("recipes", (HttpContext http, KitchenService kitchen) => SaveRecipeAsync(null, http, kitchen));
         circle.MapPut("recipes/{id:long}", (long id, HttpContext http, KitchenService kitchen) => SaveRecipeAsync(id, http, kitchen));
         circle.MapPost("recipes/{id:long}/favorite", (long id, HttpContext http, KitchenService kitchen) => WithBodyAsync(http, async b =>

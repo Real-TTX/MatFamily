@@ -27,13 +27,15 @@ Nobody types a password into an app: the app shows a code, the person allows it 
 2. The app opens the address (`/Account/Apps/Link?code=…`), the person compares the code and allows it.
 3. `POST device/poll` `{ "deviceCode" }` → 428 `authorization_pending`, 400 `access_denied` or `expired_token`, or `{ "token", "accountName" }`.
 
+`POST device/logout` ends the token of the device that calls it.
+
 `node scripts/test-token.mjs http://localhost:7140` does it for a test server.
 
 ## Calls
 
 | Call | Body or query | Answer |
 | --- | --- | --- |
-| `GET me` | | `{ person, circles[], current, colors[], features[] }` |
+| `GET me` | | `{ person, circles[], current, colors[], aisles[], features[] }` |
 | `GET live` | | Server-Sent Events: `changed` after a change of somebody else, a comment every 25 s |
 | `GET photos/{id}` | | the picture as it was sent (without the data of the camera) |
 | `POST circles` | `name`, `color` | the new circle |
@@ -52,7 +54,7 @@ Everything else belongs to a circle, `circles/{circle}/…`:
 | `POST members`, `PUT`/`DELETE members/{id}` | `name`, `color`, `role`, `birthday` | the member |
 | `GET`/`POST invites`, `DELETE invites/{id}` | `role`, `memberId` | the invitation with its `url`, works once, 7 days |
 | `POST feed`, `DELETE feed` | `renew` | `{ url }` of the calendar feed (.ics) |
-| `GET events` | `from`, `to`, `member` | occurrences, birthdays included (`eventId` null) |
+| `GET events` | `from`, `to`, `member` | occurrences, birthdays included (`eventId` null), each with its `reminder` in minutes |
 | `GET events/{id}` | | the event |
 | `POST events` | `title`, `start`, `startTime`, `end`, `endTime`, `location`, `notes`, `rule`, `isPrivate`, `reminder` (minutes), `members[]` | the event |
 | `PUT events/{id}` | as above and `date`, `scope` (`one`, `following`, `all`) | the event |
@@ -64,7 +66,7 @@ Everything else belongs to a circle, `circles/{circle}/…`:
 | `GET tasks` | `to`, `mine` | what is due until then |
 | `PUT`/`DELETE items/{id}` | `text`, `quantity`, `aisle`, `notes`, `assignee`, `due`, `dueTime`, `rule` | the entry |
 | `POST items/{id}/check` | `done` | the entry; a repeating task moves on to its next day |
-| `GET recipes`, `GET recipes/{id}` | `q` | the recipes; with `ingredients`, `steps`, `source` |
+| `GET recipes`, `GET recipes/{id}` | `q`; `servings` | the recipes; one with `ingredients` as typed, `lines` for that many servings, `steps`, `source` |
 | `POST recipes`, `PUT recipes/{id}` | JSON or a form: `name`, `ingredients`, `steps`, `servings`, `minutes`, `source`, `favorite`, `photo` (file), `removePhoto` | the recipe |
 | `POST recipes/{id}/favorite`, `DELETE recipes/{id}` | `on` | the recipe |
 | `GET meals` | `from`, `to` (7 days without them) | the meals |

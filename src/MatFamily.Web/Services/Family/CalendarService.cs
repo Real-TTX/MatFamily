@@ -40,7 +40,8 @@ public sealed record Occurrence(
     string? Location,
     bool Repeats,
     bool IsPrivate,
-    IReadOnlyList<Member> Members)
+    IReadOnlyList<Member> Members,
+    int? Reminder = null)
 {
     public bool IsAllDay => StartTime is null;
 
@@ -93,7 +94,7 @@ public sealed class CalendarService(MatFamilyDb db)
     {
         var length = Math.Max(0, e.EndDate.DayNumber - e.StartDate.DayNumber);
         var who = members.Where(m => e.Members.Any(x => x.MemberId == m.Id)).ToList();
-        Occurrence At(DateOnly day) => new(e.Id, day, e.Title, day, e.StartTime, day.AddDays(length), e.EndTime, e.Location, e.Rule is not null, e.IsPrivate, who);
+        Occurrence At(DateOnly day) => new(e.Id, day, e.Title, day, e.StartTime, day.AddDays(length), e.EndTime, e.Location, e.Rule is not null, e.IsPrivate, who, e.ReminderMinutes);
 
         if (Repeat.Parse(e.Rule) is not { } rule)
         {

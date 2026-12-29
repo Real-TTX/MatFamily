@@ -1,6 +1,8 @@
 using System.Threading.RateLimiting;
 using MatFamily.Services;
 using MatFamily.Services.Apps;
+using MatFamily.Services.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace MatFamily.Api;
@@ -50,6 +52,18 @@ public static class DeviceSignInApi
             };
         }).AllowAnonymous().RequireRateLimiting(SignInPolicy);
     }
+
+    /// <summary><c>device/logout</c>: the app disconnects itself, its token ends. Mapped behind the bearer scheme.</summary>
+    public static void MapDeviceSignOut(this RouteGroupBuilder api, AuthorizationPolicy policy)
+        => api.MapPost("device/logout", async (HttpContext http, CurrentUser me, CurrentPerson person, AppDeviceService devices) =>
+        {
+            if (person.AppDeviceId is { } device)
+            {
+                await devices.RevokeAsync(me.RequiredId, device, http.RequestAborted);
+            }
+
+            return Results.NoContent();
+        }).RequireAuthorization(policy);
 
     private static string L(string key, params object[] args) => Localization.Text.T(key, args);
 }
