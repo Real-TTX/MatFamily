@@ -1,0 +1,50 @@
+@page "/Meals"
+@model MatFamily.Pages.Meals.IndexModel
+@{
+    Layout = "_MatFamilyLayout";
+    ViewData["Title"] = L["Meals.Title"].Value;
+    ViewData["OwnHead"] = true;
+    ViewData["Width"] = "narrow";
+    var edit = Model.Family.CanEdit;
+    var to = Model.From.AddDays(6);
+    string Week(DateOnly day) => Url.Page("/Family/Meals/Index", new { date = Dates.Iso(day) })!;
+}
+@section TopActions {
+    @if (edit)
+    {
+        <a class="mat-btn mat-btn--primary mat-btn--icon" asp-page="/Family/Meals/Edit" aria-label="@L["Meals.New"]" data-tip="@L["Meals.New"]">@Ui.Icon("plus")</a>
+    }
+}
+<div id="meals" class="mf-stack" data-mf-region>
+    <div class="mf-cal__bar">
+        <h1 class="mf-cal__title">@L["Meals.Title"] <small>@Dates.DayMonth(Model.From) – @Dates.DayMonth(to)</small></h1>
+        <div class="mf-cal__nav">
+            <a class="mat-btn mat-btn--ghost mat-btn--icon" href="@Week(Model.From.AddDays(-7))" data-mf-live data-mf-key="prev" aria-label="@L["Common.Previous"]">@Ui.Icon("chevron-left")</a>
+            <a class="mat-btn mat-btn--secondary mat-btn--sm" href="@Week(Model.Today)" data-mf-live data-mf-key="today">@L["Meals.ThisWeek"]</a>
+            <a class="mat-btn mat-btn--ghost mat-btn--icon" href="@Week(Model.From.AddDays(7))" data-mf-live data-mf-key="next" aria-label="@L["Common.Next"]">@Ui.Icon("chevron-right")</a>
+        </div>
+    </div>
+    <div class="mat-card mf-week">
+        @for (var day = Model.From; day <= to; day = day.AddDays(1))
+        {
+            var meals = Model.Meals[day].ToList();
+            <section class="mf-week__day @(day == Model.Today ? "is-today" : "")">
+                <h2 class="mf-week__date"><span>@Dates.WeekdayShort(day)</span><strong>@day.Day</strong></h2>
+                <div class="mf-week__meals">
+                    @if (meals.Count > 0)
+                    {
+                        <partial name="_Meals" model="new MealRows(meals, edit)" />
+                    }
+                </div>
+                @if (edit)
+                {
+                    <a class="mat-btn mat-btn--ghost mat-btn--icon" asp-page="/Family/Meals/Edit" asp-route-date="@Dates.Iso(day)" aria-label="@L["Meals.NewOn", Dates.Long(day)]">@Ui.Icon("plus")</a>
+                }
+            </section>
+        }
+    </div>
+    @if (Model.HasRecipes && edit)
+    {
+        <a class="mat-btn mat-btn--secondary mf-self-start" asp-page="/Family/Meals/Shop" asp-route-date="@Dates.Iso(Model.From)">@Ui.Icon("cart")<span>@L["Meals.Shop"]</span></a>
+    }
+</div>

@@ -42,7 +42,7 @@ mit vielen Rückfragen, Systemmeldungen und Beiträge sehen gleich aus, Dokument
 | **2 (Web)** | Kinderkonto ohne E-Mail, Stundenpläne, fremde Kalender per iCal-Adresse, Rezept aus dem Web, Nachrichten, Kontakte, Dokumente, Budget |
 | **3 (iOS)** | `MatFamilyMobile`: alles aus Stufe 1, Widgets, Kurzbefehle; danach Ortung mit Orten (braucht das Telefon) |
 | **4 (Desktop)** | `MatFamilyDesktop`: Client desselben Servers |
-| später | Modul für MatCloud (`MatFamily.CloudModule`, MatDesign `docs/PRODUCT-MODULES.md`): das Produkt `MatFamily.Web` ist dafür schon von der Hülle getrennt |
+| **5 (MatCloud)** | Modul für MatCloud (`MatFamily.CloudModule`, [CLOUD-MODULE.md](CLOUD-MODULE.md)); die Apps verbinden sich mit MatCloud oder einem eigenen MatFamily |
 
 ## 4. Aufbau
 

@@ -64,6 +64,36 @@ public sealed class PersonDataService(MatFamilyDb db)
         ]);
     }
 
+    /// <summary>What a person keeps in MatFamily (null: everybody), as numbers only: the circles they are in, the records they made and their photos.</summary>
+    public async Task<FamilyUsage> UsageAsync(long? userId, CancellationToken ct = default)
+    {
+        IQueryable<T> Of<T>(IQueryable<T> set)
+            where T : Entity
+            => set.IgnoreQueryFilters().AsNoTracking().Where(x => userId == null || x.CreateUserId == userId);
+
+        long items = 0;
+        long bytes = 0;
+        DateTime? last = null;
+        async Task AddAsync<T>(IQueryable<T> set, System.Linq.Expressions.Expression<Func<T, long>>? size = null)
+            where T : Entity
+        {
+            items += await set.LongCountAsync(ct);
+            bytes += size is null ? 0 : await set.SumAsync(size, ct);
+            var changed = await set.MaxAsync(x => (DateTime?)x.UpdateDate, ct);
+            last = last is null || changed > last ? changed ?? last : last;
+        }
+
+        await AddAsync(db.Members.AsNoTracking().Where(m => m.PersonId != null && (userId == null || m.PersonId == userId)));
+        await AddAsync(Of(db.Events), e => e.Title.Length + (e.Notes ?? string.Empty).Length);
+        await AddAsync(Of(db.Items), i => i.Text.Length + (i.Notes ?? string.Empty).Length);
+        await AddAsync(Of(db.Recipes), r => r.Name.Length + r.Ingredients.Length + r.Steps.Length);
+        await AddAsync(Of(db.Meals));
+        await AddAsync(Of(db.Posts), p => p.Text.Length);
+        await AddAsync(Of(db.Comments), c => c.Text.Length);
+        await AddAsync(Of(db.Photos), p => p.Size);
+        return new FamilyUsage(items, bytes, last);
+    }
+
     /// <summary>Erases MatFamily's data of the person for good (see the class). The host checks who may, and removes its account after it.</summary>
     public async Task EraseAsync(long userId, CancellationToken ct = default)
     {
@@ -93,6 +123,9 @@ public sealed class PersonDataService(MatFamilyDb db)
         await tx.CommitAsync(ct);
     }
 }
+
+/// <summary>How much a person keeps: records, bytes (nearly all of them photos) and the last change; never what.</summary>
+public sealed record FamilyUsage(long Items, long Bytes, DateTime? LastChange);
 
 /// <summary>MatFamily's part of an export: the person (its settings; null when MatFamily has none) and the parts after it, in their order, with camelCase names.</summary>
 public sealed record PersonExport(Person? Person, IReadOnlyList<KeyValuePair<string, object?>> Parts);

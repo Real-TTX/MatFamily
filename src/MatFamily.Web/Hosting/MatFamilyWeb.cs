@@ -45,7 +45,7 @@ public static class MatFamilyWeb
         services.AddScoped<PushService>();
         services.AddSingleton<NotificationService>();
         services.AddHostedService(sp => sp.GetRequiredService<NotificationService>());
-        services.AddHttpClient("push", c => c.Timeout = TimeSpan.FromSeconds(15));
+        services.AddHttpClient(PushService.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15));
         return services;
     }
 
@@ -65,7 +65,7 @@ public static class MatFamilyWeb
         await scope.ServiceProvider.GetRequiredService<MatFamilyDb>().Database.MigrateAsync(ct);
     }
 
-    /// <summary>The Razor Pages of MatFamily.Web, as page names (<c>/Home</c>, <c>/Lists/View</c>): what a host serves of MatFamily, and checks against its own pages.</summary>
+    /// <summary>The Razor Pages of MatFamily.Web, as page names (<c>/Family/Home</c>, <c>/Family/Lists/View</c>): what a host serves of MatFamily, and checks against its own pages.</summary>
     public static IReadOnlyList<string> PageNames { get; } = [.. new RazorCompiledItemLoader().LoadItems(typeof(MatFamilyWeb).Assembly)
         .Where(i => i.Kind == "mvc.1.0.razor-page" && i.Identifier.StartsWith("/Pages/", StringComparison.Ordinal))
         .Select(i => i.Identifier["/Pages".Length..^".cshtml".Length])

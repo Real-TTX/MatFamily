@@ -1,0 +1,66 @@
+@page "/Lists/View"
+@model MatFamily.Pages.Lists.ViewModel
+@{
+    Layout = "_MatFamilyLayout";
+    var list = Model.List;
+    var edit = Model.Family.CanEdit;
+    var here = Url.Page("/Family/Lists/View", new { id = list.Id })!;
+    ViewData["Title"] = list.Name;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Lists.Title"].Value, Url.Page("/Family/Lists/Index")), (list.Name, null) };
+    ViewData["Width"] = "narrow";
+}
+@section TopActions {
+    @if (edit)
+    {
+        <a class="mat-btn mat-btn--ghost mat-btn--icon" asp-page="/Family/Lists/Edit" asp-route-id="@list.Id" aria-label="@L["Lists.Edit"]" data-tip="@L["Lists.Edit"]">@Ui.Icon("settings")</a>
+    }
+}
+@if (edit)
+{
+    <form class="mf-add" method="post" asp-page-handler="Add" asp-route-id="@list.Id" data-mf-live data-mf-many>
+        <label class="mat-sr-only" for="add">@L["Lists.Add"]</label>
+        <input class="mat-input" id="add" name="text" autocomplete="off" enterkeyhint="done" maxlength="300" placeholder="@L["Lists.AddTo." + list.Kind]" data-mf-next />
+        <button type="submit" class="mat-btn mat-btn--primary mat-btn--icon" aria-label="@L["Lists.Add"]">@Ui.Icon("plus")</button>
+    </form>
+}
+<div id="items" class="mf-stack" data-mf-region>
+    <form method="post" asp-page-handler="Check" asp-route-returnUrl="@here" class="mf-stack" data-mf-live data-mf-many>
+        @if (Model.Open.Count == 0)
+        {
+            <div class="mat-card"><partial name="_FamilyEmpty" model="@(new EmptyStateModel(First: true, Icon: Model.Done.Count > 0 ? "check" : FamilyText.KindIcon(list.Kind), Title: L[Model.Done.Count > 0 ? "Lists.AllDone" : "Lists.Empty"], Text: edit ? L["Lists.EmptyText"] : string.Empty))" /></div>
+        }
+        @foreach (var group in Model.Open)
+        {
+            <section class="mat-card">
+                @if (group.Name is not null)
+                {
+                    <h2 class="mf-groupname">@group.Name</h2>
+                }
+                <ul class="mat-itemlist" aria-label="@(group.Name ?? list.Name)">
+                    @foreach (var item in group.Items)
+                    {
+                        <partial name="_Item" model="new ItemRow(Model.Family, item, Model.Today, ShowList: false, here)" />
+                    }
+                </ul>
+            </section>
+        }
+        @if (Model.Done.Count > 0)
+        {
+            <section class="mat-card mf-done">
+                <div class="mf-groupname mf-groupname--row">
+                    <h2>@L["Lists.Done", Model.Done.Count]</h2>
+                    @if (edit)
+                    {
+                        <button type="submit" class="mat-btn mat-btn--ghost mat-btn--sm" asp-page-handler="Clear" asp-route-id="@list.Id" data-confirm="@L["Lists.ClearConfirm"]" data-confirm-ok="@L["Lists.Clear"]">@Ui.Icon("trash")<span>@L["Lists.Clear"]</span></button>
+                    }
+                </div>
+                <ul class="mat-itemlist" aria-label="@L["Lists.Done", Model.Done.Count]">
+                    @foreach (var item in Model.Done.Take(50))
+                    {
+                        <partial name="_Item" model="new ItemRow(Model.Family, item, Model.Today, ShowList: false, here)" />
+                    }
+                </ul>
+            </section>
+        }
+    </form>
+</div>

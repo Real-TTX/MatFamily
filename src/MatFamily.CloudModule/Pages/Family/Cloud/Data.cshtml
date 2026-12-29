@@ -1,0 +1,21 @@
+@page "/Family/Data"
+@model MatFamily.CloudModule.Pages.DataModel
+@{
+    Layout = "_MatFamilyLayout";
+    ViewData["Title"] = L["Cloud.Data.Title"].Value;
+    ViewData["Width"] = "narrow";
+}
+<div class="mat-card">
+    <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("download")@L["Cloud.Data.Download"]</h2></div>
+    <div class="mat-card__body">
+        <p>@L["Cloud.Data.Text"]</p>
+        <a class="mat-btn mat-btn--primary" href="@Url.Page(MatFamily.CloudModule.FamilyModule.DataPage, "Export")" download>@Ui.Icon("download")<span>@L["Cloud.Data.Download"]</span></a>
+    </div>
+</div>
+<div class="mat-card">
+    <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("trash")@L["Cloud.Data.Delete"]</h2></div>
+    <div class="mat-card__body">
+        <p>@L["Cloud.Data.DeleteText"]</p>
+        <a class="mat-btn mat-btn--secondary" href="/Apps/Detail?id=family">@Ui.Icon("database")<span>@L["Cloud.Data.DeleteLink"]</span></a>
+    </div>
+</div>

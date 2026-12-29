@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The adapter of MatFamily for MatCloud (MatDesign docs/PRODUCT-MODULES.md): FamilyModule : ICloudModule translates MatCloud's accounts, device routes, plans and
+       housekeeping into MatFamily.Web. It compiles against the contract MatCloud.Modules only (PrivateAssets="all": MatCloud supplies the assembly) and against the
+       product; never MatCloud.Core. Packed with MatFamily.Web and MatFamily.Domain under one version (MatFamilyModuleVersion). -->
+  <PropertyGroup>
+    <RootNamespace>MatFamily.CloudModule</RootNamespace>
+    <AssemblyName>MatFamily.CloudModule</AssemblyName>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <Version>$(MatFamilyModuleVersion)</Version>
+    <InformationalVersion>$(MatFamilyModuleVersion)</InformationalVersion>
+    <IsPackable>true</IsPackable>
+    <PackageId>$(AssemblyName)</PackageId>
+    <Description>MatFamily as MatCloud's family module: the adapter of MatFamily.Web on MatCloud.Modules.</Description>
+    <RepositoryUrl>https://github.com/Real-TTX/MatFamily</RepositoryUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MatCloud.Modules" Version="$(MatCloudModulesVersion)" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.AspNetCore.Routing" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="MatFamily.Domain.Texts.Dates" Alias="Dates" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\Texts\*.json" />
+    <EmbeddedResource Include="Resources\sw.js" LogicalName="MatFamily.CloudModule.sw.js" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MatFamily.Web\MatFamily.Web.csproj" />
+  </ItemGroup>
+
+</Project>

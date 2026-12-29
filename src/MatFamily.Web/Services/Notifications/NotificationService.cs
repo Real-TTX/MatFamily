@@ -120,7 +120,7 @@ public sealed class NotificationService(IServiceScopeFactory scopes, ILogger<Not
                     w.Db.SentReminders.Add(new SentReminder { EventId = e.Id, PersonId = id, Date = time.Date, SentDate = now });
                     await w.Db.SaveChangesAsync(ct);
                     var today = Dates.Today(person.TimeZone);
-                    var url = w.Links.GetPathByPage("/Calendar/Event", values: new { id = e.Id, date = Dates.Iso(time.Date) })!;
+                    var url = w.Links.GetPathByPage("/Family/Calendar/Event", values: new { id = e.Id, date = Dates.Iso(time.Date) })!;
                     await w.Push.SendAsync(id, () => new PushPayload(
                         e.Title,
                         Dates.Relative(time.Start, time.StartTime, today) + (string.IsNullOrEmpty(e.Location) ? string.Empty : " · " + e.Location),
@@ -157,7 +157,7 @@ public sealed class NotificationService(IServiceScopeFactory scopes, ILogger<Not
 
             // not through the audit: a reminder is no change of the task
             await w.Db.Items.Where(i => i.Id == task.Id).ExecuteUpdateAsync(s => s.SetProperty(i => i.RemindedFor, due), ct);
-            var url = w.Links.GetPathByPage("/Lists/View", values: new { id = task.ListId })!;
+            var url = w.Links.GetPathByPage("/Family/Lists/View", values: new { id = task.ListId })!;
             var badge = await DueCountAsync(w.Db, personId, Dates.Today(person.TimeZone), ct);
             await w.Push.SendAsync(personId, () => new PushPayload(task.Text, Text.T("Notify.DueAt", Dates.Time(task.DueTime.Value)) + " · " + task.List!.Name, url, $"task-{task.Id}", badge), ct);
         }
@@ -198,7 +198,7 @@ public sealed class NotificationService(IServiceScopeFactory scopes, ILogger<Not
                 continue;
             }
 
-            var url = w.Links.GetPathByPage("/Home")!;
+            var url = w.Links.GetPathByPage("/Family/Home")!;
             await w.Push.SendAsync(person.Id, () =>
             {
                 var parts = names.Take(4).ToList();
@@ -261,7 +261,7 @@ public sealed class NotificationService(IServiceScopeFactory scopes, ILogger<Not
 
     private static async Task TellAsync(Work w, IEnumerable<Member> members, long postId, Func<string> title, Func<string> body, CancellationToken ct)
     {
-        var url = w.Links.GetPathByPage("/Board/Post", values: new { id = postId })!;
+        var url = w.Links.GetPathByPage("/Family/Board/Post", values: new { id = postId })!;
         foreach (var id in members.Select(m => m.PersonId).OfType<long>())
         {
             if (w.People.TryGetValue(id, out var person) && person.NotifyBoard)

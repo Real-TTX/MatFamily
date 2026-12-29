@@ -5,8 +5,8 @@
     var path = (Context.Request.PathBase + Context.Request.Path).Value ?? "/";
     var items = new (string Page, string Icon, string Text)[]
     {
-        ("/Account/Notifications", "bell", L["Notifications.Title"].Value),
-        ("/Account/Feed", "calendar", L["Feed.Title"].Value),
+        ("/Family/Account/Notifications", "bell", L["Notifications.Title"].Value),
+        ("/Family/Account/Feed", "calendar", L["Feed.Title"].Value),
     };
 }
 @foreach (var (page, icon, text) in items)

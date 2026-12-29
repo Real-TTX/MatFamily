@@ -2,10 +2,12 @@
   <Folder Name="/src/">
     <Project Path="src/MatFamily.Domain/MatFamily.Domain.csproj" />
     <Project Path="src/MatFamily.Web/MatFamily.Web.csproj" />
+    <Project Path="src/MatFamily.CloudModule/MatFamily.CloudModule.csproj" />
     <Project Path="src/MatFamily/MatFamily.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MatFamily.Domain.Tests/MatFamily.Domain.Tests.csproj" />
     <Project Path="tests/MatFamily.Tests/MatFamily.Tests.csproj" />
+    <Project Path="tests/MatFamily.CloudModule.Tests/MatFamily.CloudModule.Tests.csproj" />
   </Folder>
 </Solution>

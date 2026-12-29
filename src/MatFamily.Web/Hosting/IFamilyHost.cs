@@ -78,4 +78,7 @@ public interface IFamilyHost
     /// is the host's message (in the language of the request) when the text cannot be a name at all (not an address, in the standalone MatFamily).
     /// </summary>
     Task<FamilyLookup> FindPersonAsync(string text, CancellationToken ct = default);
+
+    /// <summary>Why <paramref name="bytes"/> more do not fit into the space of the person (a message for them), or null when they do. A host without such a limit always answers null.</summary>
+    Task<string?> StorageProblemAsync(long personId, long bytes, CancellationToken ct = default) => Task.FromResult<string?>(null);
 }

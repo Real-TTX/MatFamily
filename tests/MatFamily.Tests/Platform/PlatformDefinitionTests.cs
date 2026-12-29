@@ -39,7 +39,7 @@ public sealed class PlatformDefinitionTests
         Assert.All(contributes.QuickActions, q => Assert.Equal("family", q.Launcher));
         Assert.All(
             contributes.QuickActions.Select(q => q.Url!.Split('?')[0]).Distinct(),
-            url => Assert.True(File.Exists(Path.Combine(Repo.Root, "src", "MatFamily.Web", "Pages", url.TrimStart('/') + (url.LastIndexOf('/') > 0 ? ".cshtml" : "/Index.cshtml"))), url));
+            url => Assert.True(File.Exists(Path.Combine(Repo.Root, "src", "MatFamily.Web", "Pages", "Family", url.TrimStart('/') + (url.LastIndexOf('/') > 0 ? ".cshtml" : "/Index.cshtml"))), url));
 
         // widgets only from the tiles of the overview, only for administrators (the figures of the whole installation)
         Assert.Equal(["users"], contributes.Widgets.Select(w => w.Id));

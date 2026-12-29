@@ -3,6 +3,8 @@
 `/api/apps/v1`, used by MatFamily for iPhone (`MatFamilyMobile`) and on a computer (`MatFamilyDesktop`). Source: `src/MatFamily.Web/Api/AppsApi.cs`, the records in
 `src/MatFamily.Web/Services/Apps/AppRecords.cs`, the sign-in in `src/MatFamily/Api/DeviceSignInApi.cs`. The endpoints call the same services as the pages.
 
+In MatCloud the same calls are at `/api/v1/family`, with the token of MatCloud and its sign-in instead of `device/…` (docs/CLOUD-MODULE.md).
+
 ## Rules
 
 - `Authorization: Bearer mfa_…` on every call but the sign-in. The cookie of the browser is never accepted here, the token never opens a page.

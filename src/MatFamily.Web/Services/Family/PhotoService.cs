@@ -1,17 +1,19 @@
 using MatFamily.Data;
 using MatFamily.Domain.Photos;
+using MatFamily.Hosting;
 using Microsoft.EntityFrameworkCore;
 
 namespace MatFamily.Services;
 
 /// <summary>The photos of a circle: checked and without the data of the camera (<see cref="Pictures"/>), readable for the members of the circle only.</summary>
-public sealed class PhotoService(MatFamilyDb db)
+public sealed class PhotoService(MatFamilyDb db, IFamilyHost host)
 {
     /// <summary>Pages and apps make a photo smaller before they send it; this is for those that cannot.</summary>
     public const int MaxBytes = 15 * 1024 * 1024;
 
     /// <summary>A new photo from its bytes, not saved yet.</summary>
-    public Outcome<Photo> Make(FamilyContext family, byte[] bytes)
+    /// <param name="before">The bytes of the photos made just before for the same record, not saved either: all of them must fit into the person's space.</param>
+    public async Task<Outcome<Photo>> MakeAsync(FamilyContext family, byte[] bytes, long before = 0, CancellationToken ct = default)
     {
         if (bytes.Length > MaxBytes)
         {
@@ -21,6 +23,11 @@ public sealed class PhotoService(MatFamilyDb db)
         if (Pictures.Read(bytes) is not { } picture)
         {
             return Problems.At("Photos", "Photos.Unknown");
+        }
+
+        if (await host.StorageProblemAsync(family.PersonId, before + picture.Bytes.Length, ct) is { } full)
+        {
+            return new Problem("Photos", full);
         }
 
         return new Photo

@@ -1,0 +1,18 @@
+@model MealRows
+<ul class="mat-itemlist">
+    @foreach (var m in Model.Meals)
+    {
+        <li class="mat-item">
+            <a class="mat-item__main" href="@(m.RecipeId is { } recipe && !Model.CanEdit ? Url.Page("/Family/Recipes/View", new { id = recipe }) : Model.CanEdit ? Url.Page("/Family/Meals/Edit", new { id = m.Id }) : null)">
+                <span class="mat-item__body">
+                    <span class="mat-item__title">@FamilyText.MealTitle(m)</span>
+                    <span class="mat-item__text">@FamilyText.MealName(m.Kind)</span>
+                </span>
+            </a>
+            @if (m.RecipeId is { } id && m.Recipe is not null)
+            {
+                <span class="mat-item__aside"><a class="mat-btn mat-btn--ghost mat-btn--icon" asp-page="/Family/Recipes/View" asp-route-id="@id" aria-label="@L["Meals.OpenRecipe", m.Recipe.Name]" data-tip="@L["Recipes.One"]">@Ui.Icon("chef")</a></span>
+            }
+        </li>
+    }
+</ul>

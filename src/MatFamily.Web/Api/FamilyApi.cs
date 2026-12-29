@@ -11,7 +11,7 @@ namespace MatFamily.Api;
 /// </summary>
 public static class FamilyApi
 {
-    public const string FeedPolicy = "family-feed";
+    public const string FeedPolicy = "matfamily-feed";
 
     /// <summary>A page of another site cannot send this header (it would need CORS, which this app never allows), so it protects as well as the anti-forgery token does.</summary>
     public const string RequestHeader = "X-MatFamily-Request";

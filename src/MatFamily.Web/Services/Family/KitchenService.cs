@@ -65,7 +65,7 @@ public sealed class KitchenService(MatFamilyDb db, PhotoService photos)
         Photo? added = null;
         if (photo is not null)
         {
-            var made = photos.Make(family, photo);
+            var made = await photos.MakeAsync(family, photo, ct: ct);
             if (!made.Ok)
             {
                 return made.Problem!;

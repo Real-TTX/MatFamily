@@ -54,7 +54,7 @@
   if (Notification.permission === 'denied') { show(t('Js.Push.Denied'), []); return; }
 
   var registration = null;
-  navigator.serviceWorker.ready.then(function (reg) {
+  MatFamilyHost.worker().then(function (reg) {
     registration = reg;
     return reg.pushManager.getSubscription();
   }).then(function (subscription) {

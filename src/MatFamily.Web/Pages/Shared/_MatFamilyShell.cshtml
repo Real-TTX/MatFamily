@@ -9,7 +9,7 @@
     var basePath = (Context.Request.PathBase + Host.BasePath.TrimEnd('/')).ToString();
 }
 @Html.Raw(MatFamily.Hosting.FamilyAssets.AppIcons)
-<div id="mf-shell" hidden data-matfamily-base="@(basePath.Length == 0 ? "/" : basePath)" data-matfamily-api="@(Context.Request.PathBase + Addresses.BrowserApi)" data-matfamily-person="@Me.Id"></div>
+<div id="mf-shell" hidden data-matfamily-base="@(basePath.Length == 0 ? "/" : basePath)" data-matfamily-api="@(Context.Request.PathBase + Addresses.BrowserApi)" data-matfamily-worker="@(Addresses.Worker is { } worker ? Context.Request.PathBase + worker : null)" data-matfamily-person="@Me.Id"></div>
 @ClientTexts.Script()
 <script src="~/_content/MatFamily.Web/js/shell.js" asp-append-version="true"></script>
 <script src="~/_content/MatFamily.Web/js/family.js" asp-append-version="true"></script>

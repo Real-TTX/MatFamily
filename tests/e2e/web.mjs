@@ -7,6 +7,11 @@ import path from 'node:path';
 export const PASSWORD = process.env.MATFAMILY_E2E_PASSWORD ?? 'Start12345';
 export const EMAIL = process.env.MATFAMILY_E2E_EMAIL ?? 'admin@example.com';
 
+/** With MATFAMILY_E2E_CLOUD=1 the server is a TEST MatCloud with the module "family": its sign-in, its device tokens, the pages under /Family. */
+export const CLOUD = process.env.MATFAMILY_E2E_CLOUD === '1';
+export const PAGES = CLOUD ? '/Family' : '';
+const API = CLOUD ? '/api/v1/family' : '/api/apps/v1';
+
 export class Person {
   constructor(base, email = EMAIL, name = 'Anna') { this.base = base; this.email = email; this.name = name; this.cookies = new Map(); }
 
@@ -38,15 +43,15 @@ export class Person {
   /** Signs in, or registers; on an installation that is closed for registration a new person needs the path of an invitation (/Join/…). */
   async signIn(invitation) {
     const signedIn = async () => (await this.request('/Account')).status === 200;
-    const login = () => this.submit('/Account/Login?local=1', { Email: this.email, Password: PASSWORD, Remember: 'true' });
+    const login = () => this.submit('/Account/Login?local=1', { [CLOUD ? 'UserName' : 'Email']: this.email, Password: PASSWORD, Remember: 'true' });
     const kept = path.join(os.tmpdir(), `matfamily-e2e-${new URL(this.base).host}-${this.email}`.replace(/[^\w.@-]/g, '_') + '.json');
     if (fs.existsSync(kept)) {
       this.cookies = new Map(JSON.parse(fs.readFileSync(kept, 'utf8')));
       if (await signedIn()) return this;
       this.cookies.clear();
     }
-    if (!invitation) await login();
-    if (!(await signedIn())) {
+    if (!invitation || CLOUD) await login();
+    if (!(await signedIn()) && !CLOUD) {
       await this.submit('/Account/Register' + (invitation ? `?returnUrl=${encodeURIComponent(invitation)}` : ''), { DisplayName: this.name, Email: this.email, Password: PASSWORD, TimeZone: 'Europe/Berlin', ReturnUrl: invitation ?? '' });
       if (!(await signedIn())) await login();
     }
@@ -58,6 +63,11 @@ export class Person {
   /** The device sign-in of an app, allowed in the web like a person does. */
   async token(client = 'matfamily-desktop', deviceName = 'Test') {
     const json = { method: 'POST', headers: { 'content-type': 'application/json' } };
+    if (CLOUD) {
+      const login = await this.request('/api/v1/devices/login', { ...json, body: JSON.stringify({ userName: this.email, password: PASSWORD, deviceName, platform: client.endsWith('ios') ? 'ios' : 'windows', appVersion: 'test', app: 'family' }) });
+      if (login.status !== 200) throw new Error(`no token (${login.status}: ${await login.text()})`);
+      return (await login.json()).token;
+    }
     const started = await this.request('/api/apps/v1/device/start', { ...json, body: JSON.stringify({ client, deviceName }) });
     if (started.status !== 200) throw new Error(`device/start answered ${started.status}`);
     const start = await started.json();
@@ -73,7 +83,7 @@ export class Person {
     const token = await this.token(client);
     return async (method, path, body) => {
       const form = body instanceof FormData;
-      const answer = await fetch(`${this.base}/api/apps/v1/${path}`, {
+      const answer = await fetch(`${this.base}${API}/${path}`, {
         method, body: form ? body : body === undefined ? undefined : JSON.stringify(body),
         headers: { authorization: `Bearer ${token}`, 'accept-language': 'de', ...(form || body === undefined ? {} : { 'content-type': 'application/json' }) },
       });

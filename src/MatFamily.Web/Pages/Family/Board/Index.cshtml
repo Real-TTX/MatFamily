@@ -1,0 +1,35 @@
+@page "/Board"
+@model MatFamily.Pages.Board.IndexModel
+@{
+    Layout = "_MatFamilyLayout";
+    ViewData["Title"] = L["Board.Title"].Value;
+    ViewData["Width"] = "narrow";
+    var add = Model.Family.CanEdit ? Url.Page("/Family/Board/New") : null;
+}
+@section TopActions {
+    @if (add is not null)
+    {
+        <a class="mat-btn mat-btn--primary mat-btn--icon" href="@add" aria-label="@L["Board.New"]" data-tip="@L["Board.New"]">@Ui.Icon("plus")</a>
+    }
+}
+<div id="board" class="mf-stack" data-mf-region>
+    @if (add is not null && Model.IsFirst && Model.Posts.Count > 0)
+    {
+        <a class="mat-card mf-compose" href="@add">@Ui.Avatar(Model.Family.Me)<span>@L["Board.WhatIsNew"]</span>@Ui.Icon("image")</a>
+    }
+    @if (Model.Posts.Count == 0)
+    {
+        <div class="mat-card"><partial name="_FamilyEmpty" model="@(new EmptyStateModel(First: true, Icon: "message", Title: L["Board.None"], Text: L["Board.NoneText"], ActionUrl: add, ActionLabel: L["Board.New"]))" /></div>
+    }
+    @foreach (var post in Model.Posts)
+    {
+        <partial name="_Post" model="new PostView(Model.Family, post, Model.Zone, Model.Here, Full: false)" />
+    }
+    @if (Model.More || !Model.IsFirst)
+    {
+        <div class="mat-btn-row mat-btn-row--plain">
+            @if (Model.More) { <a class="mat-btn mat-btn--secondary" asp-page="/Family/Board/Index" asp-route-before="@Model.Posts[^1].Id">@Ui.Icon("chevron-down")<span>@L["Board.Older"]</span></a> }
+            @if (!Model.IsFirst) { <a class="mat-btn mat-btn--ghost" asp-page="/Family/Board/Index">@Ui.Icon("chevron-up")<span>@L["Board.Newest"]</span></a> }
+        </div>
+    }
+</div>

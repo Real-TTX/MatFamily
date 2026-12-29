@@ -2,7 +2,8 @@
 // checking off without a new page, the other window follows, an event with its pickers, a recipe onto the list, a post with a photo and its dialog, the menu of a
 // phone, no network; at 1280 and 390 px, light and dark. No page may write an error to the console or be wider than its window.
 //   node run.mjs http://localhost:7140
-import { Person } from './web.mjs';
+// In a TEST MatCloud with the module (MATFAMILY_E2E_CLOUD=1) the same, and MatFamily's own worker of its notifications.
+import { CLOUD, PAGES, Person } from './web.mjs';
 import { launch, windowOf } from './browser.mjs';
 
 const base = (process.argv[2] || 'http://localhost:7140').replace(/\/$/, '');
@@ -35,7 +36,7 @@ async function run(width, colorScheme) {
   const step = async (what, work) => { try { await work(); } catch (e) { check(false, `${what}: ${e.message.split('\n')[0]} (${page.url()})`); } };
 
   await step('a circle', async () => {
-    await page.goto(base + '/Circle/New');
+    await page.goto(base + PAGES + '/Circle/New');
     await page.locator('[name=Name]').fill(name);
     await save();
     check(await page.locator('h1', { hasText: name }).count() === 1, 'a new circle opens its page');
@@ -43,7 +44,7 @@ async function run(width, colorScheme) {
   const pages = ['/Home', '/Calendar?view=month', '/Calendar?view=week', '/Calendar?view=agenda', '/Lists', '/Meals', '/Meals/Shop', '/Recipes', '/Board', '/Circle'];
   await step('empty pages', async () => {
     for (const path of pages) {
-      const response = await page.goto(base + path);
+      const response = await page.goto(base + PAGES + path);
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (response.status() !== 200 || wide > 0) check(false, `${path} empty: ${response.status()}, ${wide} px too wide`);
     }
@@ -53,7 +54,7 @@ async function run(width, colorScheme) {
   const other = await context.newPage();
   listen(other);
   await step('a shopping list', async () => {
-    await page.goto(base + '/Lists');
+    await page.goto(base + PAGES + '/Lists');
     await Promise.all([page.waitForNavigation(), page.locator('a[href*="/Lists/View?id="]').first().click()]);
     await other.goto(page.url());
     await other.waitForTimeout(300);
@@ -77,7 +78,7 @@ async function run(width, colorScheme) {
   });
 
   await step('an event', async () => {
-    await page.goto(base + '/Calendar/Edit');
+    await page.goto(base + PAGES + '/Calendar/Edit');
     await page.locator('[name=Title]').fill('Schwimmen');
     check(!(await page.locator('#RepeatDays').isVisible()), 'the days of the week only for a weekly repetition');
     await page.locator('.mat-field', { has: page.locator('[name=Repeats]') }).locator('button').first().click();
@@ -86,14 +87,14 @@ async function run(width, colorScheme) {
     await page.locator('label', { hasText: /^ganztägig$/ }).first().click();
     check(!(await page.locator('.mat-field', { has: page.locator('[name=StartTime]') }).isVisible()), 'no time for a whole day');
     await save();
-    await page.goto(base + '/Calendar?view=month');
+    await page.goto(base + PAGES + '/Calendar?view=month');
     check(await page.locator('text=Schwimmen').count() > 0, 'the event is in the calendar');
-    await page.goto(base + '/Calendar?view=agenda');
+    await page.goto(base + PAGES + '/Calendar?view=agenda');
     check(await page.locator('text=Schwimmen').count() >= 4, 'and comes back every week');
   });
 
   await step('a recipe', async () => {
-    await page.goto(base + '/Recipes/Edit');
+    await page.goto(base + PAGES + '/Recipes/Edit');
     await page.locator('[name=Name]').fill('Waffeln');
     await page.locator('[name=Ingredients]').fill('250 g Mehl\n1 l Milch');
     await page.locator('input[type=file]').setInputFiles(picture);
@@ -108,7 +109,7 @@ async function run(width, colorScheme) {
   });
 
   await step('a post', async () => {
-    await page.goto(base + '/Board/New');
+    await page.goto(base + PAGES + '/Board/New');
     await page.locator('[name=Text]').fill('Schau mal');
     await page.locator('input[type=file]').setInputFiles([picture, { ...picture, name: 'two.jpg' }]);
     await page.waitForTimeout(400);
@@ -132,18 +133,37 @@ async function run(width, colorScheme) {
     check(true, 'the menu of a phone opens and leads on');
   });
 
+  await step('a notification', async () => {
+    if (!CLOUD) return;
+    await page.goto(base + PAGES + '/Home');
+    const scope = await page.evaluate(() => MatFamilyHost.worker().then(r => (r.active ? '' : 'not active ') + new URL(r.scope).pathname));
+    check(scope === '/Family/', `the worker of the notifications: ${scope}`);
+    const worker = context.serviceWorkers().find(w => w.url().endsWith('/Family/sw.js'));
+    const shown = await worker.evaluate(async () => {
+      const seen = [];
+      const own = self.registration.showNotification;
+      Object.defineProperty(self.registration, 'showNotification', { configurable: true, value: (title, o) => { seen.push([title, o.body, o.data.url, o.icon]); return Promise.resolve(); } });
+      self.dispatchEvent(new PushEvent('push', { data: JSON.stringify({ title: 'Ben', body: 'Hallo', url: '/Family/Board' }) }));
+      Object.defineProperty(self.registration, 'showNotification', { configurable: true, value: own });
+      return seen;
+    });
+    check(shown[0]?.join() === 'Ben,Hallo,/Family/Board,/img/apps/matfamily-256.png', 'it shows what the server sends');
+  });
+
   await step('no network', async () => {
-    await page.goto(base + '/Lists');
+    await page.goto(base + PAGES + '/Lists');
     await page.evaluate(() => navigator.serviceWorker?.ready.then(() => true));
+    if (CLOUD) await page.evaluate(() => navigator.serviceWorker.register('/sw.js').then(r => r.active || new Promise(done => { const w = r.installing || r.waiting; w.onstatechange = () => w.state === 'activated' && done(true); })).then(() => true)); // MatCloud's: it keeps the offline page
     await page.waitForTimeout(500);
     await context.setOffline(true);
-    await page.goto(base + '/Board').catch(() => {});
-    check(await page.locator('.mf-offline-page').count() === 1, 'the offline page without a network');
+    await page.goto(base + PAGES + '/Board').catch(() => {});
+    check(await (CLOUD ? page.getByRole('heading').count() : page.locator('.mf-offline-page').count()) === 1, 'the offline page without a network');
     await context.setOffline(false);
+    await page.waitForTimeout(800); // the offline page loads the page again by itself
   });
 
   await step('the circle goes', async () => {
-    await page.goto(base + '/Circle/Edit');
+    await page.goto(base + PAGES + '/Circle/Edit');
     await page.locator('main .mat-btn--danger, main [formaction*=Delete]').first().click();
     await Promise.all([page.waitForNavigation(), page.locator('dialog[open] .mat-btn--danger, .mat-dialog .mat-btn--danger').first().click()]);
     check(!(await page.content()).includes(name), 'the circle is gone');

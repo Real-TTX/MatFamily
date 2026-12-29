@@ -19,7 +19,8 @@ Apps: `MatFamilyMobile` (iOS), `MatFamilyDesktop`; both use `/api/apps/v1` (docs
 - `src/MatFamily.Domain`: pure rules without database and web: `Calendar/Repeat` (series), `Calendar/ICalendar`, `Shopping/Aisles`, `Shopping/Amounts` ("2 l Milch", adding up),
   `Photos/Pictures` (type and size of a picture, the data of the camera removed), `Texts`.
 - `src/MatFamily.Web`: **the product**, a Razor class library: `Data/` (schema `matfamily`, own migrations), `Services/` (business layer), `Pages/`, `Api/`, `Controls/`, texts, css, js.
-  It knows its host only through `Hosting/IFamilyHost`; a later module for MatCloud hosts the same library. No reference to the shell or to MatPlatform.
+  It knows its host only through `Hosting/IFamilyHost`; the module for MatCloud hosts the same library. No reference to the shell or to MatPlatform.
+- `src/MatFamily.CloudModule`: the adapter that makes it a module of MatCloud (docs/CLOUD-MODULE.md). A change of Domain, Web or the adapter raises `MatFamilyModuleVersion` once that version is published.
 - `src/MatFamily`: **the standalone shell**: `Program`, accounts and sessions, sign-in, MatIdentity, device sign-in, administration, platform contract, layout, PWA.
 - `tests/MatFamily.Tests/Product/ArchitectureTests.cs` holds these borders.
 - Pages and endpoints call services only: **no `DbContext`, no SQL outside `Services` and `Data`**. They read the person through `CurrentPerson` and the circle through

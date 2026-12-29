@@ -1,0 +1,25 @@
+@model bool
+@*
+    The menu of MatFamily in MatCloud's switcher (ICloudModule.MenuPartial; the model says whether it is the open one). On MatFamily's pages it is MatFamily's own menu and its
+    settings; on MatCloud's other pages, where the switcher only might open it, one entry (no query of MatFamily there).
+*@
+<nav class="mat-nav__scroll" aria-label="@L["Cloud.Menu"]" data-nav-panel="family" hidden="@(!Model)">
+    @if (Model)
+    {
+        var path = Context.Request.Path.Value ?? string.Empty;
+        var data = Url.Page(MatFamily.CloudModule.FamilyModule.DataPage);
+        var here = path.Equals(data, StringComparison.OrdinalIgnoreCase);
+        <partial name="_MatFamilyNav" />
+        <ul class="mat-nav__list">
+            <li class="mat-nav__group" role="presentation">@L["Settings.Title"]</li>
+            <partial name="_MatFamilySettingsNav" />
+            <li><a class="mat-nav__item @(here ? "is-active" : "")" href="@data" aria-current="@(here ? "page" : null)">@Ui.Icon("database")<span>@L["Cloud.Data.Title"]</span></a></li>
+        </ul>
+    }
+    else
+    {
+        <ul class="mat-nav__list">
+            <li><a class="mat-nav__item" href="@Url.Page("/Family/Home")">@Ui.Icon("home")<span>MatFamily</span></a></li>
+        </ul>
+    }
+</nav>

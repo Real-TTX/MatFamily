@@ -118,9 +118,9 @@ public sealed partial class ArchitectureTests
     public void The_shell_never_shadows_a_page_of_the_product()
     {
         var product = Hosting.MatFamilyWeb.PageNames;
-        Assert.Contains("/Home", product);
-        Assert.Contains("/Calendar/Event", product);
-        Assert.Contains("/Lists/View", product);
+        Assert.Contains("/Family/Home", product);
+        Assert.Contains("/Family/Calendar/Event", product);
+        Assert.Contains("/Family/Lists/View", product);
         Assert.DoesNotContain("/Account/Login", product);
         Assert.DoesNotContain(product, p => p.StartsWith("/Admin", StringComparison.Ordinal));
 
