@@ -62,6 +62,23 @@ public sealed class CalendarTests(FamilyDb db) : IClassFixture<FamilyDb>
     }
 
     [DbFact]
+    public async Task A_day_that_was_moved_goes_with_its_series()
+    {
+        var f = await db.NewAsync();
+        var id = await WeeklyAsync(f);
+        foreach (var week in (int[])[1, 3])
+        {
+            var moved = await f.DoAsync<CalendarService, Outcome<CalendarEvent>>(f.Anna, (s, c) => s.UpdateAsync(c, id, Monday.AddDays(7 * week), SeriesScope.One, Input("Match", Monday.AddDays((7 * week) + 1))));
+            Assert.Null(moved.Problem);
+        }
+
+        Assert.Null(await f.DoAsync<CalendarService, Problem?>(f.Anna, (s, c) => s.DeleteAsync(c, id, Monday.AddDays(14), SeriesScope.Following)));
+        Assert.Equal(["03-01 Sport", "03-09 Match"], await DaysAsync(f, f.Anna));
+        Assert.Null(await f.DoAsync<CalendarService, Problem?>(f.Anna, (s, c) => s.DeleteAsync(c, id, null, SeriesScope.All)));
+        Assert.Empty(await DaysAsync(f, f.Anna));
+    }
+
+    [DbFact]
     public async Task A_private_event_is_seen_by_its_people_only()
     {
         var f = await db.NewAsync();

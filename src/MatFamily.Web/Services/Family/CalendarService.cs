@@ -272,6 +272,7 @@ public sealed class CalendarService(MatFamilyDb db)
         var day = date ?? e.StartDate;
         if (rule is null || scope == SeriesScope.All || (scope == SeriesScope.Following && day <= e.StartDate))
         {
+            await RemoveMovedAsync(e, DateOnly.MinValue, ct);
             db.Events.Remove(e);
         }
         else if (!IsTime(e, rule, day))
@@ -285,11 +286,22 @@ public sealed class CalendarService(MatFamilyDb db)
         }
         else
         {
+            await RemoveMovedAsync(e, day, ct);
             e.Rule = (rule with { Until = day.AddDays(-1) }).ToRule();
         }
 
         await db.SaveChangesAsync(ct);
         return null;
+    }
+
+    /// <summary>The days that were moved are events of their own; they go with the part of the series they come from.</summary>
+    private async Task RemoveMovedAsync(CalendarEvent e, DateOnly from, CancellationToken ct)
+    {
+        var moved = e.Changes.Where(c => c.Date >= from && c.MovedToId is not null).Select(c => c.MovedToId!.Value).ToList();
+        if (moved.Count > 0)
+        {
+            db.Events.RemoveRange(await db.Events.Where(x => x.CircleId == e.CircleId && moved.Contains(x.Id)).ToListAsync(ct));
+        }
     }
 
     private static bool IsTime(CalendarEvent e, Repeat rule, DateOnly day) => rule.IsOn(e.StartDate, day) && e.Changes.All(c => c.Date != day);
