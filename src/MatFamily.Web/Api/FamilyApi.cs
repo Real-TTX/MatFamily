@@ -2,6 +2,7 @@ using MatFamily.Data;
 using MatFamily.Hosting;
 using MatFamily.Services;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.Net.Http.Headers;
 
 namespace MatFamily.Api;
 
@@ -35,7 +36,7 @@ public static class FamilyApi
         }).AllowAnonymous().RequireRateLimiting(FeedPolicy);
     }
 
-    /// <summary>A photo never changes: the browser may keep it, but only for this person.</summary>
+    /// <summary>A photo never changes, so its id is its version: the browser keeps it, but asks every time whether the person may (still) see it, and gets 304 instead of the picture.</summary>
     internal static async Task<IResult?> PhotoAsync(HttpContext http, PhotoService photos, long personId, long id)
     {
         if (await photos.ReadAsync(personId, id, http.RequestAborted) is not { Content: { } content } photo)
@@ -43,10 +44,10 @@ public static class FamilyApi
             return null;
         }
 
-        http.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        http.Response.Headers.CacheControl = "private, no-cache";
         http.Response.Headers["X-Content-Type-Options"] = "nosniff";
         http.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
-        return Results.Bytes(content.Bytes, photo.ContentType);
+        return Results.Bytes(content.Bytes, photo.ContentType, entityTag: new EntityTagHeaderValue($"\"photo-{id}\""));
     }
 
     /// <summary>Lets a change of a script through: with the header of the scripts, or with the anti-forgery token of the page.</summary>

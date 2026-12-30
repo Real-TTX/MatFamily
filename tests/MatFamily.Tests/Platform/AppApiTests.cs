@@ -145,6 +145,51 @@ public sealed class AppApiTests(MatFamilyFactory site) : IClassFixture<MatFamily
         }
     }
 
+    /// <summary>The browser and the app keep a photo, but ask every time: 304 for who may see it, 404 for a stranger with the right ETag and once it is deleted, nothing without a sign-in.</summary>
+    [DbFact]
+    public async Task A_kept_photo_is_asked_for_again()
+    {
+        var (_, anna) = await kit.PersonAsync($"anna-{Guid.NewGuid():N}@example.com", "Anna");
+        var app = kit.Client(await kit.TokenAsync(anna, "matfamily-ios", "iPhone"));
+        var circle = $"circles/{(long)(await SendAsync(app, HttpMethod.Post, "circles", new { name = "Familie Anna", color = "#1d6fb8" }, HttpStatusCode.Created))["id"]!}";
+        using var form = new MultipartFormDataContent { { new StringContent("Hallo", Encoding.UTF8), "text" } };
+        var picture = new ByteArrayContent(Png);
+        picture.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        form.Add(picture, "photos", "a.png");
+        var post = await AppKit.ReadAsync(await app.PostAsync(AppKit.Prefix + circle + "/posts", form));
+        var photo = (long)Assert.Single(post["photos"]!.AsArray())!["id"]!;
+        var (inBrowser, inApp) = ($"/api/app/photos/{photo}", $"{AppKit.Prefix}photos/{photo}");
+
+        var shown = await anna.GetAsync(inBrowser);
+        var tag = shown.Headers.ETag!;
+        foreach (var answer in new[] { shown, await app.GetAsync(inApp) })
+        {
+            Assert.Equal((HttpStatusCode.OK, true, true), (answer.StatusCode, answer.Headers.CacheControl!.Private, answer.Headers.CacheControl.NoCache));
+            Assert.Null(answer.Headers.CacheControl.MaxAge);
+            Assert.Equal(tag, answer.Headers.ETag);
+        }
+
+        async Task<HttpStatusCode> AgainAsync(Func<HttpRequestMessage, Task<HttpResponseMessage>> send, string path)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, path);
+            request.Headers.IfNoneMatch.Add(tag);
+            return (await send(request)).StatusCode;
+        }
+
+        Assert.Equal(HttpStatusCode.NotModified, await AgainAsync(anna.SendAsync, inBrowser));
+        Assert.Equal(HttpStatusCode.NotModified, await AgainAsync(app.SendAsync, inApp));
+
+        var (_, eve) = await kit.PersonAsync($"eve-{Guid.NewGuid():N}@example.com", "Eve");
+        var evesApp = kit.Client(await kit.TokenAsync(eve, "matfamily-ios", "iPhone"));
+        Assert.Equal(HttpStatusCode.NotFound, await AgainAsync(eve.SendAsync, inBrowser));
+        Assert.Equal(HttpStatusCode.NotFound, await AgainAsync(evesApp.SendAsync, inApp));
+        Assert.NotEqual(HttpStatusCode.NotModified, await AgainAsync(new Browser(kit.Site).SendAsync, inBrowser));
+
+        await SendAsync(app, HttpMethod.Delete, $"{circle}/posts/{(long)post["id"]!}", expected: HttpStatusCode.NoContent);
+        Assert.Equal(HttpStatusCode.NotFound, await AgainAsync(anna.SendAsync, inBrowser));
+        Assert.Equal(HttpStatusCode.NotFound, await AgainAsync(app.SendAsync, inApp));
+    }
+
     [DbFact]
     public async Task An_invitation_brings_a_person_in_as_the_member_it_is_for()
     {
