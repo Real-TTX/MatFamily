@@ -151,6 +151,16 @@ public sealed partial class FamilyModuleTests : IAsyncLifetime
             Assert.True((await Browser(1).GetAsync(path)).StatusCode == HttpStatusCode.OK, path);
         }
 
+        // the browser keeps the picture, but asks every time: the right ETag alone opens nothing for a stranger
+        foreach (var (anna, other, path) in new[] { (Browser(1), Browser(3), $"/live/family/photos/{photo}"), (app, eve, $"{Api}photos/{photo}") })
+        {
+            var shown = await anna.GetAsync(path);
+            Assert.Equal((HttpStatusCode.OK, true, true), (shown.StatusCode, shown.Headers.CacheControl!.Private, shown.Headers.CacheControl.NoCache));
+            Assert.Null(shown.Headers.CacheControl.MaxAge);
+            Assert.Equal(HttpStatusCode.NotModified, await AgainAsync(anna, path, shown.Headers.ETag!));
+            Assert.Equal(HttpStatusCode.NotFound, await AgainAsync(other, path, shown.Headers.ETag!));
+        }
+
         // an invitation is the only way in
         await JoinAsync(app, circle, 2);
         Assert.Equal("Milch", (string)(await GetAsync(Device(2), $"{circle}/lists/{list}"))["items"]!.AsArray()[0]!["text"]!);
@@ -293,6 +303,14 @@ public sealed partial class FamilyModuleTests : IAsyncLifetime
         client.DefaultRequestHeaders.Add("X-App", app);
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("de");
         return client;
+    }
+
+    /// <summary>Asks for something the browser already has.</summary>
+    private static async Task<HttpStatusCode> AgainAsync(HttpClient who, string path, EntityTagHeaderValue tag)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.IfNoneMatch.Add(tag);
+        return (await who.SendAsync(request)).StatusCode;
     }
 
     private static Task<JsonNode> GetAsync(HttpClient app, string path) => SendAsync(app, HttpMethod.Get, path, null);

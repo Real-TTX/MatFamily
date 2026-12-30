@@ -39,7 +39,7 @@ Nobody types a password into an app: the app shows a code, the person allows it 
 | --- | --- | --- |
 | `GET me` | | `{ person, circles[], current, colors[], aisles[], features[] }` |
 | `GET live` | | Server-Sent Events: `changed` after a change of somebody else, a comment every 25 s |
-| `GET photos/{id}` | | the picture as it was sent (without the data of the camera) |
+| `GET photos/{id}` | | the picture as it was sent (without the data of the camera), with an `ETag`; asked again with `If-None-Match`: 304, or 404 once the person may no longer see it |
 | `POST circles` | `name`, `color` | the new circle |
 | `GET invites/{token}` | | who invites to which circle; 404 when it does not work |
 | `POST invites/{token}/join` | | the circle |
