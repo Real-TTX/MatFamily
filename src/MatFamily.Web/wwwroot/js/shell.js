@@ -23,13 +23,63 @@
     });
   }
 
+  // ---- the notifications of this browser belong to one person ----------------------------------------------------------------------------------------------
+  // The subscription outlives the session: without this, whoever used the browser before would go on getting the news of their family on it. Who switched the
+  // notifications on is kept here (js/push.js); signing out ends them, and so does the first page of somebody else.
+  var PUSH = 'matfamily-push-person';
+  function pushPerson(value) {
+    try {
+      if (value === undefined) { return localStorage.getItem(PUSH) || ''; }
+      if (value) { localStorage.setItem(PUSH, value); } else { localStorage.removeItem(PUSH); }
+    } catch (e) { /* no storage: switching them on as somebody else hands the subscription over */ }
+    return value || '';
+  }
+  function registered() { return own || navigator.serviceWorker.ready; }
+  function mayPush() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && Notification.permission === 'granted'; }
+  function endPush() {
+    if (!mayPush()) { pushPerson(''); return Promise.resolve(); } // without the permission the browser has ended them itself
+    // not "ready": it would wait for ever in a browser without a worker
+    return Promise.resolve(own || navigator.serviceWorker.getRegistration()).then(function (registration) {
+      return registration ? registration.pushManager.getSubscription() : null;
+    }).then(function (subscription) {
+      if (!subscription) { return null; }
+      // both at once, and the call outlives the page: whoever signs out does not wait for the one to start the other
+      return Promise.all([
+        fetch(api + '/push/unsubscribe', {
+          method: 'POST', credentials: 'same-origin', keepalive: true,
+          headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-MatFamily-Request': '1' },
+          body: JSON.stringify({ endpoint: subscription.endpoint })
+        }),
+        subscription.unsubscribe()
+      ]);
+    }).then(function () { pushPerson(''); }, function () { /* the next page of somebody else tries again */ });
+  }
+
+  // Signing out, in the standalone MatFamily or from a page of MatFamily in MatCloud (data-logout). The form waits for it, two seconds at most. It does not ask who switched
+  // them on: a browser from before that was kept does not know. On the window, after the listeners of the document: a host that holds the form back for its own end of the
+  // notifications sends it itself.
+  window.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form.matches || !form.matches('form[data-mf-signout], form[data-logout]') || !mayPush()) { return; }
+    var gone = endPush();
+    if (e.defaultPrevented) { return; }
+    e.preventDefault();
+    Promise.race([gone, new Promise(function (done) { setTimeout(done, 2000); })]).then(function () { form.submit(); });
+  });
+
+  var ended = person && pushPerson() && pushPerson() !== person ? endPush() : null;
+
   window.MatFamilyHost = {
     /** The address of a page of MatFamily: page('/Home') */
     page: function (path) { return base + path; },
     /** The address of a call of the browser API: api('/photos/5') */
     api: function (path) { return api + path; },
     /** The service worker that shows the notifications (a promise of its registration) */
-    worker: function () { return own || navigator.serviceWorker.ready; },
+    worker: function () { return ended ? ended.then(registered) : registered(); },
+    /** Who gets the notifications of this browser: pushPerson() reads it, pushPerson(id) keeps it, pushPerson('') forgets it */
+    pushPerson: pushPerson,
+    /** The person of the page ('' on a page without one, such as the offline page) */
+    person: person,
     /** The person of the page ('' on a page without one, such as the offline page) */
     person: person
   };

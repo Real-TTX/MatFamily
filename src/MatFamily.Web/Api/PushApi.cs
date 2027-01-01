@@ -50,11 +50,7 @@ public static partial class PushApi
             return Results.Json(new { id = device.Id, name = device.Name });
         });
 
-        changes.MapPost("/unsubscribe", async (EndpointBody body, CurrentPerson me, MatFamilyDb db) =>
-        {
-            var gone = await db.PushDevices.Where(d => d.UserId == me.RequiredId && d.Endpoint == body.Endpoint).ExecuteDeleteAsync();
-            return Results.Json(new { removed = gone });
-        });
+        changes.MapPost("/unsubscribe", async (EndpointBody body, PushService push) => Results.Json(new { removed = await push.UnsubscribeAsync(body.Endpoint) }));
 
         changes.MapPost("/test", async (CurrentPerson me, MatFamilyDb db, PushService push, LinkGenerator links, HttpContext http) =>
         {

@@ -56,6 +56,7 @@ Apps: `MatFamilyMobile` (iOS), `MatFamilyDesktop`; both use `/api/apps/v1` (docs
   A cache asks every time (`no-cache` with an `ETag`; 304 only after the rights were checked).
   A deleted photo goes for good at once, with its bytes; those of a deleted circle rest for 30 days but count for nobody's storage.
 - **Notifications**: `NotificationService` (reminders, what concerns the person, a daily overview), `PushService` (Web Push, only to the known push services).
+  A subscription outlives the session: signing out and the first page of somebody else end it (`js/shell.js`; a form that signs out has `data-mf-signout`).
   The address of a browser is a secret: it is in no log. Nobody hears anything while the host has switched MatFamily off.
 - **Registration** is closed after the first account; whoever holds an invitation that works may register (`/Join/{token}`, the token is the secret, works once, 7 days).
 - **GDPR**: `PersonDataService` and `AccountDataService` export and erase; a new table with data of a person goes into both.

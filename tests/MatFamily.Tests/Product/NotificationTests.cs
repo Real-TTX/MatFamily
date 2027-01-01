@@ -1,5 +1,9 @@
+using MatFamily.Data;
 using MatFamily.Services;
+using MatFamily.Services.Notifications;
 using MatFamily.Tests.Platform;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace MatFamily.Tests.Product;
 
@@ -43,6 +47,26 @@ public sealed class NotificationTests(FamilyDb db) : IClassFixture<FamilyDb>
         }
 
         Assert.Single(await push.RunAsync(Reminder.AddMinutes(1)));
+    }
+
+    /// <summary>Somebody signs in where somebody else got notifications: the browser ends them, and only its own.</summary>
+    [DbFact]
+    public async Task A_browser_ends_its_notifications_whoever_is_signed_in()
+    {
+        var f = await db.NewAsync();
+        var ben = await f.JoinedAsync("Ben", MemberRole.Admin);
+        var (mine, other) = ($"https://push.example.com/{Guid.NewGuid():N}", $"https://push.example.com/{Guid.NewGuid():N}");
+        await f.AsAsync(f.Anna, async s =>
+        {
+            var data = s.GetRequiredService<MatFamilyDb>();
+            data.PushDevices.AddRange(
+                new PushDevice { UserId = f.Anna, Endpoint = mine, P256dh = "k", Auth = "a", Name = "Firefox" },
+                new PushDevice { UserId = f.Anna, Endpoint = other, P256dh = "k", Auth = "a", Name = "Phone" });
+            return await data.SaveChangesAsync();
+        });
+        Assert.Equal(1, await f.AsAsync(ben, s => s.GetRequiredService<PushService>().UnsubscribeAsync(mine)));
+        Assert.Equal(0, await f.AsAsync(ben, s => s.GetRequiredService<PushService>().UnsubscribeAsync(mine)));
+        Assert.Equal([other], await f.AsAsync(f.Anna, s => s.GetRequiredService<MatFamilyDb>().PushDevices.Where(p => p.UserId == f.Anna).Select(p => p.Endpoint).ToListAsync()));
     }
 
     private static async Task EventAsync(Family f)
