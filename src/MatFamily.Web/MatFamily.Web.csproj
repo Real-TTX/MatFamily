@@ -9,6 +9,7 @@
     <Version>$(MatFamilyModuleVersion)</Version>
     <IsPackable>true</IsPackable>
     <PackageId>$(AssemblyName)</PackageId>
+    <Description>MatFamily, a family organizer, as a Razor class library: its data, services, pages and app API for any host.</Description>
     <RepositoryUrl>https://github.com/Real-TTX/MatFamily</RepositoryUrl>
     <GenerateEmbeddedFilesManifest>false</GenerateEmbeddedFilesManifest>
   </PropertyGroup>
@@ -46,6 +47,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="MatFamily.Tests" />
+    <!-- embedded only: as content they would be packed twice more and lie in the project of the host -->
+    <Content Remove="Resources\Texts\*.json" />
     <EmbeddedResource Include="Resources\Texts\*.json" />
     <EmbeddedResource Include="Resources\app-icons.svg" LogicalName="MatFamily.Web.app-icons.svg" />
   </ItemGroup>
