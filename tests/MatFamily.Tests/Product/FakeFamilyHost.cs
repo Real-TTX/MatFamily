@@ -16,7 +16,7 @@ public sealed class FakeFamilyHost(string connectionString) : IFamilyHost
 
     public string Layout { get; set; } = "_Layout";
 
-    public string SettingsUrl { get; set; } = "/Account";
+    public string? SettingsUrl { get; set; } = "/Account";
 
     public string ConnectionString { get; } = connectionString;
 
@@ -25,6 +25,11 @@ public sealed class FakeFamilyHost(string connectionString) : IFamilyHost
     public string? PublicUrl { get; set; }
 
     public Dictionary<long, FamilyPerson> People { get; } = [];
+
+    /// <summary>False: the host has switched MatFamily off.</summary>
+    public bool Open { get; set; } = true;
+
+    public Task<bool> IsOpenAsync(CancellationToken ct = default) => Task.FromResult(Open);
 
     public Task<string?> PublicUrlAsync(CancellationToken ct = default) => Task.FromResult(PublicUrl);
 

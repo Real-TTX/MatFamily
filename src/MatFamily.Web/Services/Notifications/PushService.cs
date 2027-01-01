@@ -39,6 +39,13 @@ public sealed class PushService(MatFamilyDb db, IHttpClientFactory http, Hosting
     /// <summary>The public key the browsers subscribe with (base64url of the uncompressed point).</summary>
     public async Task<string> PublicKeyAsync(CancellationToken ct = default) => (await KeysAsync(ct)).Public;
 
+    /// <summary>
+    /// The browser gets no notifications any more, also when somebody else switched them on in it: only the browser itself knows its endpoint, a long secret of the push
+    /// service, and it ends the subscription of the person before (js/shell.js). Answers how many subscriptions went.
+    /// </summary>
+    public Task<int> UnsubscribeAsync(string? endpoint, CancellationToken ct = default)
+        => db.PushDevices.Where(d => d.Endpoint == endpoint).ExecuteDeleteAsync(ct);
+
     /// <summary>Sends to every device of a person; the text is made per device, in the language of the person (or of the device when the person chose "automatic"). Returns the number delivered.</summary>
     public async Task<int> SendAsync(long userId, Func<PushPayload> build, CancellationToken ct = default)
     {

@@ -151,7 +151,7 @@
         </div>
         <a class="mat-menu__item" role="menuitem" href="/Account">@Ui.Icon("settings")<span>@L["Settings.Title"]</span></a>
         <div class="mat-menu__sep" role="separator"></div>
-        <form method="post" action="/Account/Logout">
+        <form method="post" action="/Account/Logout" data-mf-signout>
             @Html.AntiForgeryToken()
             <button type="submit" class="mat-menu__item mat-menu__item--danger" role="menuitem">@Ui.Icon("logout")<span>@L["Shell.SignOut"]</span></button>
         </form>

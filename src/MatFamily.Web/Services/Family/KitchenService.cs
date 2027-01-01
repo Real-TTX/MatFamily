@@ -17,7 +17,7 @@ public sealed class KitchenService(MatFamilyDb db, PhotoService photos)
     public async Task<List<Recipe>> RecipesAsync(FamilyContext family, string? search = null, CancellationToken ct = default)
     {
         var query = db.Recipes.AsNoTracking().Where(r => r.CircleId == family.CircleId);
-        foreach (var word in (search ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(5))
+        foreach (var word in (Fields.Clean(search) ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(5))
         {
             var like = "%" + word.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
             query = query.Where(r => EF.Functions.ILike(r.Name, like) || EF.Functions.ILike(r.Ingredients, like));
@@ -122,6 +122,7 @@ public sealed class KitchenService(MatFamilyDb db, PhotoService photos)
         return recipe;
     }
 
+    /// <summary>Its photo goes for good at once, with its bytes: nothing brings it back, and whoever makes room in their storage has it now and not in 30 days.</summary>
     public async Task<Problem?> DeleteAsync(FamilyContext family, long id, CancellationToken ct = default)
     {
         if (await FindAsync(family, id, ct) is not { } recipe)
@@ -134,10 +135,16 @@ public sealed class KitchenService(MatFamilyDb db, PhotoService photos)
             return Problems.Denied;
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
         // the plan keeps the name of what was eaten
         await db.Meals.Where(m => m.RecipeId == id).ExecuteUpdateAsync(s => s.SetProperty(m => m.RecipeId, (long?)null).SetProperty(m => m.Text, recipe.Name), ct);
+        var photo = recipe.PhotoId;
+        recipe.PhotoId = null;
         db.Recipes.Remove(recipe);
         await db.SaveChangesAsync(ct);
+        await db.Photos.IgnoreQueryFilters().Where(p => p.Id == photo).ExecuteDeleteAsync(ct);
+        await transaction.CommitAsync(ct);
         return null;
     }
 

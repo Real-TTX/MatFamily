@@ -8,7 +8,7 @@ namespace MatFamily.CloudModule;
 /// becomes MatFamily's <see cref="FamilyActor"/> (the account id is the person id), its layout draws the pages under <c>/Family</c>, its database carries the schema
 /// <c>matfamily</c>, its plans say how much room there is for photos.
 /// </summary>
-public sealed class CloudFamilyHost(ICloudAccounts accounts, IModuleShell shell, IModuleDatabase database, ICloudStorage storage, IHttpContextAccessor http) : IFamilyHost
+public sealed class CloudFamilyHost(ICloudAccounts accounts, IModuleShell shell, IModuleDatabase database, ICloudStorage storage, ICloudAppSwitch apps, IHttpContextAccessor http) : IFamilyHost
 {
     private CloudAccount? _account;
 
@@ -39,8 +39,8 @@ public sealed class CloudFamilyHost(ICloudAccounts accounts, IModuleShell shell,
 
     public string Layout => shell.Layout;
 
-    /// <summary>MatCloud's page of the account.</summary>
-    public string SettingsUrl => "/Account";
+    /// <summary>None: the settings of MatFamily are in its own menu, MatCloud's page of the account does not lead to them.</summary>
+    public string? SettingsUrl => null;
 
     public string ConnectionString => database.ConnectionString;
 
@@ -58,6 +58,8 @@ public sealed class CloudFamilyHost(ICloudAccounts accounts, IModuleShell shell,
         => new(await accounts.FindToShareWithAsync(text ?? string.Empty, ct) is { } account ? Person(account) : null);
 
     public Task<string?> StorageProblemAsync(long personId, long bytes, CancellationToken ct = default) => storage.ProblemAsync(personId, bytes, ct);
+
+    public Task<bool> IsOpenAsync(CancellationToken ct = default) => apps.IsEnabledAsync(FamilyModule.Id, ct);
 
     private static FamilyPerson Person(CloudAccount account) => new(account.Id, account.DisplayName, account.SignInName, account.IsActive);
 }

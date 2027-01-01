@@ -4,6 +4,8 @@ name: module
 # Directory.Build.props), the module MatCloud takes by version (docs/CLOUD-MODULE.md). Every run builds the adapter against MatCloud's contract MatCloud.Modules
 # (GitHub Packages) and runs the tests. A push to dev or main publishes a version that is not published yet and tags its commit MatFamily.Module/v<version>.
 # A change of the module without a new version fails: a published version never changes.
+# When a run breaks off between the packages and the tag, run that same run again (what is there already is skipped) or raise the version: a later commit would be tagged with packages that
+# were built before it.
 
 on:
   push:
@@ -17,6 +19,11 @@ on:
 permissions:
   contents: write   # the tag of a published version
   packages: write   # GitHub Packages (and read: MatCloud.Modules)
+
+# dev and main publish one after the other and are never cancelled half way; of a pull request only the last state counts
+concurrency:
+  group: module-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   module:

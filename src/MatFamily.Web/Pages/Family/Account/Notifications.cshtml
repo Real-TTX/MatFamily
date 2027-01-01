@@ -4,7 +4,7 @@
 @{ Layout = "_MatFamilyLayout"; }
 @{
     ViewData["Title"] = L["Notifications.Title"].Value;
-    ViewData["Crumbs"] = new List<(string, string?)> { (L["Settings.Title"].Value, Host.SettingsUrl), (L["Notifications.Title"].Value, null) };
+    ViewData["Crumbs"] = Host.SettingsCrumbs(L["Settings.Title"].Value, L["Notifications.Title"].Value);
     ViewData["Width"] = "narrow";
 }
 
@@ -32,7 +32,7 @@
             <mf-field name="DigestTime" kind="time" label="@L["Notifications.Digest.Time"]" value="@Model.DigestTime" show-if="#Digest" show-value="true" />
         </div>
     </div>
-    <mf-buttons save="@L["Common.Save"]" back="@Host.SettingsUrl" />
+    <mf-buttons save="@L["Common.Save"]" back="@(Host.SettingsUrl ?? Url.Page("/Family/Home"))" />
 </form>
 
 @if (Model.Devices.Count > 0)

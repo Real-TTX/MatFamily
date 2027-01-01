@@ -45,7 +45,8 @@ public static class MatFamilyWeb
         services.AddScoped<PushService>();
         services.AddSingleton<NotificationService>();
         services.AddHostedService(sp => sp.GetRequiredService<NotificationService>());
-        services.AddHttpClient(PushService.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15));
+        // no loggers: they would write the address of every browser, which is its secret. PushService says what failed, with the number of the device
+        services.AddHttpClient(PushService.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15)).RemoveAllLoggers();
         return services;
     }
 

@@ -150,16 +150,56 @@ async function run(width, colorScheme) {
     check(shown[0]?.join() === 'Ben,Hallo,/Family/Board,/img/apps/matfamily-256.png', 'it shows what the server sends');
   });
 
+  await step('the notifications of this browser belong to one person', async () => {
+    // a browser with notifications: its push service is none that a test can use, so the subscription is made up
+    const other = await context.newPage();
+    listen(other);
+    await other.addInitScript(() => {
+      Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' });
+      const gone = { endpoint: 'https://example.com/x', unsubscribe() { sessionStorage.setItem('ended', '1'); return Promise.resolve(true); } };
+      PushManager.prototype.getSubscription = () => Promise.resolve(sessionStorage.getItem('ended') ? null : gone);
+    });
+    const told = [];
+    other.on('request', r => { if (r.url().endsWith('/push/unsubscribe')) told.push(r.postDataJSON()?.endpoint); });
+    const ended = () => other.evaluate(() => sessionStorage.getItem('ended') === '1');
+    const open = async () => { await other.goto(base + PAGES + '/Home'); await other.evaluate(() => MatFamilyHost.worker().then(() => true)); await other.waitForTimeout(300); };
+    await open();
+    await other.evaluate(() => localStorage.setItem('matfamily-push-person', MatFamilyHost.person || '?'));
+    await open();
+    check(!await ended(), 'they stay while the same person is there');
+
+    await other.evaluate(() => localStorage.setItem('matfamily-push-person', '999999'));
+    await open();
+    check(await ended() && told.join() === 'https://example.com/x', 'the first page of somebody else ends them, here and on the server');
+
+    // whoever switched them on before this was kept has no mark in the browser
+    await other.evaluate(() => { sessionStorage.removeItem('ended'); localStorage.removeItem('matfamily-push-person'); });
+    told.length = 0;
+    let sent = 0;
+    await other.route('**/Account/Logout', route => { sent = Date.now(); return route.fulfill({ status: 200, contentType: 'text/html', body: '<title>out</title>' }); });
+    const start = Date.now();
+    await Promise.all([other.waitForURL('**/Account/Logout'), other.locator('form[action="/Account/Logout"]').first().evaluate(f => f.requestSubmit())]);
+    check(sent - start < 1900, `signing out does not wait long (${sent - start} ms)`);
+    check(await ended() && told.join() === 'https://example.com/x', 'signing out ends them, here and on the server');
+    await other.close();
+  });
+
   await step('no network', async () => {
     await page.goto(base + PAGES + '/Lists');
     await page.evaluate(() => navigator.serviceWorker?.ready.then(() => true));
     if (CLOUD) await page.evaluate(() => navigator.serviceWorker.register('/sw.js').then(r => r.active || new Promise(done => { const w = r.installing || r.waiting; w.onstatechange = () => w.state === 'activated' && done(true); })).then(() => true)); // MatCloud's: it keeps the offline page
     await page.waitForTimeout(500);
+    const before = problems.length;
+    const at = base + PAGES + '/Calendar?view=agenda&member=';
     await context.setOffline(true);
-    await page.goto(base + PAGES + '/Board').catch(() => {});
+    await page.goto(at).catch(() => {});
     check(await (CLOUD ? page.getByRole('heading').count() : page.locator('.mf-offline-page').count()) === 1, 'the offline page without a network');
     await context.setOffline(false);
-    await page.waitForTimeout(800); // the offline page loads the page again by itself
+    if (!CLOUD) await page.reload(); // MatCloud's offline page goes back by itself
+    await page.locator('main .mf-cal, main .mf-agenda, main [data-mf-region]').first().waitFor();
+    check(page.url() === at, 'with the network the same page is there again');
+    await page.waitForTimeout(300);
+    problems.length = before; // without a network every request is an error
   });
 
   await step('the circle goes', async () => {
@@ -169,8 +209,7 @@ async function run(width, colorScheme) {
     check(!(await page.content()).includes(name), 'the circle is gone');
   });
 
-  const errors = problems.filter(p => !/offline|\/Board: Failed to load/.test(p));
-  check(errors.length === 0, `no errors in the console (${[...new Set(errors)].slice(0, 6).join(' | ')})`);
+  check(problems.length === 0, `no errors in the console (${[...new Set(problems)].slice(0, 6).join(' | ')})`);
   await context.close();
   return `-- ${width} px, ${colorScheme}\n${log.join('\n')}`;
 }

@@ -17,9 +17,9 @@ In MatCloud the same calls are at `/api/v1/family`, with the token of MatCloud a
 | 400 | the body is no JSON object |
 | 401 | the token does not work (any more): sign in again |
 | 403 | the role in the circle may not do this |
-| 404 | does not exist, or not for this person |
+| 404 | does not exist, or not for this person; also a path or a method this server does not know (an app that is newer than the server) |
 | 422 | a value does not fit, `field` names it |
-| 429 | too many calls (600 a minute per token, 30 a minute per address for the sign-in) |
+| 429 | too many calls (600 a minute per token, 30 a minute per address for the sign-in), `error` is `rate_limited` |
 
 ## Sign-in of a device
 
@@ -38,7 +38,7 @@ Nobody types a password into an app: the app shows a code, the person allows it 
 | Call | Body or query | Answer |
 | --- | --- | --- |
 | `GET me` | | `{ person, circles[], current, colors[], aisles[], features[] }` |
-| `GET live` | | Server-Sent Events: `changed` after a change of somebody else, a comment every 25 s |
+| `GET live` | | Server-Sent Events: `changed` after a change of somebody else, a comment every 25 s. It ends after ten minutes: connect again and look for what has changed; a 401 then means that the device was removed |
 | `GET photos/{id}` | | the picture as it was sent (without the data of the camera), with an `ETag`; asked again with `If-None-Match`: 304, or 404 once the person may no longer see it |
 | `POST circles` | `name`, `color` | the new circle |
 | `GET invites/{token}` | | who invites to which circle; 404 when it does not work |

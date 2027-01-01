@@ -81,7 +81,7 @@ public sealed partial class FamilyModuleTests : IAsyncLifetime
             foreach (var link in LinkRegex().Matches(html).Select(m => WebUtility.HtmlDecode(m.Groups[1].Value)))
             {
                 Assert.True(link.StartsWith("/Family", StringComparison.Ordinal) || link.StartsWith("/_content/", StringComparison.Ordinal) || link.StartsWith("/live/family", StringComparison.Ordinal)
-                    || link is "/Account" or "/Apps/Detail?id=family", $"{path} leads to {link}");
+                    || link == "/Apps/Detail?id=family", $"{path} leads to {link}");
             }
 
             Assert.DoesNotContain("Cloud.Data.", html, StringComparison.Ordinal); // every text of the adapter is there
@@ -91,7 +91,9 @@ public sealed partial class FamilyModuleTests : IAsyncLifetime
         Assert.Contains("https://cloud.example.com/Family/Join/", await anna.GetStringAsync("/Family/Circle"), StringComparison.Ordinal);
         var worker = await Browser(null).GetAsync("/Family/sw.js");
         Assert.Equal("text/javascript", worker.Content.Headers.ContentType!.MediaType);
-        Assert.Contains("showNotification", await worker.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        var script = await worker.Content.ReadAsStringAsync();
+        Assert.Contains("showNotification", script, StringComparison.Ordinal);
+        Assert.Contains("data-from=", script, StringComparison.Ordinal); // the offline page knows where it goes back to
     }
 
     [DbFact]
@@ -233,6 +235,68 @@ public sealed partial class FamilyModuleTests : IAsyncLifetime
         Assert.Equal(0, (await UsageAsync(1)).Bytes);
         var left = (await GetAsync(ben, shared + "/posts")).ToJsonString();
         Assert.Contains("Von Ben", left, StringComparison.Ordinal);
+    }
+
+    /// <summary>The app opens with several requests at once, all of an account MatFamily has never seen.</summary>
+    [DbFact]
+    public async Task The_first_requests_of_an_account_may_come_side_by_side()
+    {
+        for (var id = 10; id < 14; id++)
+        {
+            _cloud.Add(id, "New" + id);
+            var account = id;
+            var answers = await Task.WhenAll(Enumerable.Range(0, 8).Select(i => i % 2 == 0 ? Device(account).GetAsync(Api + "me") : Browser(account).GetAsync("/Family/Circle/New")));
+            Assert.All(answers, a => Assert.Equal(HttpStatusCode.OK, a.StatusCode));
+        }
+
+        using var scope = _app.Services.CreateScope();
+        Assert.Equal(4, await scope.ServiceProvider.GetRequiredService<MatFamilyDb>().People.CountAsync(p => p.Id >= 10));
+    }
+
+    [DbFact]
+    public async Task Too_many_calls_are_answered_as_the_description_says_and_the_host_keeps_its_own_answer()
+    {
+        var anna = Device(1);
+        HttpResponseMessage last;
+        var calls = 0;
+        do
+        {
+            last = await anna.GetAsync(Api + "me");
+            calls++;
+        }
+        while (last.StatusCode == HttpStatusCode.OK && calls < 1300); // a new minute may begin in between
+
+        Assert.Equal((HttpStatusCode.TooManyRequests, true), (last.StatusCode, calls > 600));
+        var text = await last.Content.ReadAsStringAsync();
+        Assert.True(text.StartsWith('{'), text);
+        var answer = JsonNode.Parse(text)!;
+        Assert.Equal("rate_limited", (string)answer["error"]!);
+        Assert.Contains("Anfragen", (string)answer["message"]!, StringComparison.Ordinal); // in the language the device asks for
+        Assert.DoesNotContain("MatCloud", (string)answer["message"]!, StringComparison.Ordinal);
+
+        await anna.GetAsync("/host");
+        last = await anna.GetAsync("/host");
+        Assert.Equal((HttpStatusCode.TooManyRequests, "MatCloud: zu viele Anfragen."), (last.StatusCode, await last.Content.ReadAsStringAsync()));
+    }
+
+    [DbFact]
+    public async Task What_the_app_API_does_not_know_is_not_found()
+    {
+        foreach (var (method, path) in new[] { (HttpMethod.Get, "nothing/here"), (HttpMethod.Get, "circles/abc"), (HttpMethod.Patch, "me") })
+        {
+            Assert.Equal("not_found", (string)(await SendAsync(Device(1), method, path, null, HttpStatusCode.NotFound))["error"]!);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Browser(null).SendAsync(new HttpRequestMessage(method, Api + path))).StatusCode);
+        }
+    }
+
+    [DbFact]
+    public async Task Switched_off_the_app_is_closed_for_the_notifications_too()
+    {
+        using var scope = _app.Services.CreateScope();
+        var host = scope.ServiceProvider.GetRequiredService<IFamilyHost>();
+        Assert.True(await host.IsOpenAsync());
+        _cloud.Enabled = false;
+        Assert.False(await host.IsOpenAsync());
     }
 
     [DbFact]

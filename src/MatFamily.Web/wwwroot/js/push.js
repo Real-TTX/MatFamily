@@ -35,7 +35,10 @@
 
   function send(subscription) {
     var json = subscription.toJSON();
-    return post(MatFamilyHost.api('/push/subscribe'), { endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth });
+    return post(MatFamilyHost.api('/push/subscribe'), { endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth }).then(function (answer) {
+      MatFamilyHost.pushPerson(MatFamilyHost.person); // js/shell.js ends them when this person signs out
+      return answer;
+    });
   }
 
   function key(base64) {
@@ -88,7 +91,7 @@
       if (!subscription) { return null; }
       var endpoint = subscription.endpoint;
       return subscription.unsubscribe().then(function () { return post(MatFamilyHost.api('/push/unsubscribe'), { endpoint: endpoint }); });
-    }).then(function () { location.reload(); }, function () { off.disabled = false; show(t('Js.Push.Failed'), ['test', 'off']); });
+    }).then(function () { MatFamilyHost.pushPerson(''); location.reload(); }, function () { off.disabled = false; show(t('Js.Push.Failed'), ['test', 'off']); });
   });
 
   test.addEventListener('click', function () {

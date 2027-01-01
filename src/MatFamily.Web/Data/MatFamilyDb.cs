@@ -284,6 +284,15 @@ public sealed class MatFamilyDb(DbContextOptions<MatFamilyDb> options, CurrentPe
                 soft.UpdateState = SoftEntity.Deleted;
             }
 
+            if (entry.State is EntityState.Added or EntityState.Modified)
+            {
+                // whatever way a text came: PostgreSQL refuses a NUL in it
+                foreach (var text in entry.Properties.Where(p => p.Metadata.ClrType == typeof(string) && p.CurrentValue is string value && value.Contains('\0')))
+                {
+                    text.CurrentValue = Fields.Clean((string)text.CurrentValue!);
+                }
+            }
+
             switch (entry.State)
             {
                 case EntityState.Added:

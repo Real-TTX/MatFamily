@@ -32,6 +32,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- embedded only: as content they would be packed twice more and lie in the project of the host -->
+    <Content Remove="Resources\Texts\*.json" />
     <EmbeddedResource Include="Resources\Texts\*.json" />
     <EmbeddedResource Include="Resources\sw.js" LogicalName="MatFamily.CloudModule.sw.js" />
   </ItemGroup>

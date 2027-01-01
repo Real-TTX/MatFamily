@@ -126,6 +126,52 @@ public sealed class HouseTests(FamilyDb db) : IClassFixture<FamilyDb>
         Assert.False(await f.AsAsync(f.Anna, s => s.GetRequiredService<MatFamilyDb>().Set<PhotoContent>().AnyAsync(p => p.Id == photo)));
     }
 
+    /// <summary>The photo of a deleted recipe is gone with its bytes, and the one of a deleted circle counts for nobody: who makes room in their storage has it now and not in 30 days.</summary>
+    [DbFact]
+    public async Task A_deleted_photo_counts_no_longer()
+    {
+        var f = await db.NewAsync();
+        var input = new RecipeInput("Waffles", "250 g Mehl", "Bake.", 4, 20, null, false);
+        Task<long> BytesAsync() => f.AsAsync(f.Anna, async s => (await s.GetRequiredService<PersonDataService>().UsageAsync(f.Anna)).Bytes);
+        Task<Recipe> AddAsync() => f.DoAsync<KitchenService, Recipe>(f.Anna, async (s, c) => (await s.SaveAsync(c, null, input, Png)).Value!);
+        var recipe = await AddAsync();
+        var kept = await AddAsync();
+        var both = await BytesAsync();
+        Assert.Null((await f.DoAsync<KitchenService, Outcome<Meal>>(f.Anna, (s, c) => s.SaveMealAsync(c, null, new MealInput(Today, MealKind.Dinner, null, recipe.Id)))).Problem);
+        Assert.Null(await f.DoAsync<KitchenService, Problem?>(f.Anna, (s, c) => s.DeleteAsync(c, recipe.Id)));
+        Assert.Equal(both - Png.Length, await BytesAsync());
+        await f.AsAsync(f.Anna, async s =>
+        {
+            var data = s.GetRequiredService<MatFamilyDb>();
+            Assert.Equal([kept.PhotoId!.Value], await data.Photos.IgnoreQueryFilters().Where(p => p.CircleId == f.CircleId).Select(p => p.Id).ToListAsync());
+            Assert.False(await data.PhotoContents.AnyAsync(p => p.Id == recipe.PhotoId));
+            Assert.True(await data.Recipes.IgnoreQueryFilters().AnyAsync(r => r.Id == recipe.Id)); // the recipe itself rests for 30 days
+            Assert.Equal("Waffles", (await data.Meals.SingleAsync(m => m.CircleId == f.CircleId)).Text);
+            return 0;
+        });
+
+        Assert.Null(await f.DoAsync<CircleService, Problem?>(f.Anna, (s, c) => s.DeleteAsync(c)));
+        Assert.Equal(both - (2 * Png.Length), await BytesAsync());
+    }
+
+    /// <summary>A recipe that was deleted before its photo went with it: the next housekeeping takes the photo.</summary>
+    [DbFact]
+    public async Task The_housekeeping_takes_the_photos_of_deleted_recipes()
+    {
+        var f = await db.NewAsync();
+        async Task<Recipe> AddAsync(string name)
+            => (await f.DoAsync<KitchenService, Outcome<Recipe>>(f.Anna, (s, c) => s.SaveAsync(c, null, new RecipeInput(name, "250 g Mehl", null, 4, null, null, false), Png))).Value!;
+        var (old, kept) = (await AddAsync("Old"), await AddAsync("Kept"));
+        await f.AsAsync(f.Anna, async s =>
+        {
+            var data = s.GetRequiredService<MatFamilyDb>();
+            await data.Recipes.Where(r => r.Id == old.Id).ExecuteUpdateAsync(x => x.SetProperty(r => r.UpdateState, SoftEntity.Deleted));
+            await s.GetRequiredService<FamilyHousekeeping>().CleanUpAsync(DateTime.UtcNow);
+            Assert.Equal([kept.PhotoId!.Value], await data.Photos.IgnoreQueryFilters().Where(p => p.CircleId == f.CircleId).Select(p => p.Id).ToListAsync());
+            return 0;
+        });
+    }
+
     /// <summary>One pixel.</summary>
     private static byte[] Png => Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
 }

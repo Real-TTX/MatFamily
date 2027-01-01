@@ -10,7 +10,7 @@ namespace MatFamily.Services.Notifications;
 /// - the reminder of a task at its time, to the person it is for (nobody: whoever made it);
 /// - the overview of the day at <see cref="Person.DigestTime"/>, only when there is something.
 /// And at once: a new post or comment (<see cref="PostedAsync"/>, <see cref="CommentedAsync"/>). A server that was down does not send old reminders.
-/// Only people with a device (<see cref="PushDevice"/>) are looked at.
+/// Only people with a device (<see cref="PushDevice"/>) are looked at, and nobody while the host has switched MatFamily off.
 /// </summary>
 public sealed class NotificationService(IServiceScopeFactory scopes, ILogger<NotificationService> logger) : BackgroundService
 {
@@ -53,6 +53,12 @@ public sealed class NotificationService(IServiceScopeFactory scopes, ILogger<Not
     /// <summary>The people who can get something: with a device, an account that still signs in, and their circles (all, or only <paramref name="circleId"/>).</summary>
     private static async Task<Work?> PrepareAsync(IServiceProvider services, long? circleId, CancellationToken ct)
     {
+        var host = services.GetRequiredService<Hosting.IFamilyHost>();
+        if (!await host.IsOpenAsync(ct))
+        {
+            return null; // a click would lead to a page that is not there
+        }
+
         var db = services.GetRequiredService<MatFamilyDb>();
         var people = await db.People.Where(u => db.PushDevices.Any(d => d.UserId == u.Id)
                 && (circleId == null || db.Members.Any(m => m.CircleId == circleId && m.PersonId == u.Id))).ToDictionaryAsync(u => u.Id, ct);
@@ -61,7 +67,7 @@ public sealed class NotificationService(IServiceScopeFactory scopes, ILogger<Not
             return null;
         }
 
-        var active = (await services.GetRequiredService<Hosting.IFamilyHost>().PeopleAsync(people.Keys, ct)).Where(p => p.IsActive).Select(p => p.Id).ToHashSet();
+        var active = (await host.PeopleAsync(people.Keys, ct)).Where(p => p.IsActive).Select(p => p.Id).ToHashSet();
         people = people.Where(p => active.Contains(p.Key)).ToDictionary();
         if (people.Count == 0)
         {

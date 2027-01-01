@@ -51,8 +51,11 @@ public interface IFamilyHost
     /// <summary>The address MatFamily's pages live under: <c>/</c> in the standalone MatFamily, <c>/Family</c> in MatCloud (the scripts read it from the shell's <c>data-matfamily-base</c>).</summary>
     string BasePath { get; }
 
-    /// <summary>The address of the person's settings in the host (MatFamily's settings pages lead back there): <c>/Account</c> in the standalone MatFamily.</summary>
-    string SettingsUrl { get; }
+    /// <summary>
+    /// The address of the person's settings in the host (MatFamily's settings pages lead back there): <c>/Account</c> in the standalone MatFamily. Null when the host has no page
+    /// that leads to them: they are in MatFamily's own menu then, and the way back is the start page.
+    /// </summary>
+    string? SettingsUrl { get; }
 
     /// <summary>The layout of the host that MatFamily's pages are drawn in (its menu, its bar, its brand).</summary>
     string Layout { get; }
@@ -81,4 +84,14 @@ public interface IFamilyHost
 
     /// <summary>Why <paramref name="bytes"/> more do not fit into the space of the person (a message for them), or null when they do. A host without such a limit always answers null.</summary>
     Task<string?> StorageProblemAsync(long personId, long bytes, CancellationToken ct = default) => Task.FromResult<string?>(null);
+
+    /// <summary>Whether MatFamily can be opened at the moment. While a host has switched it off (an administrator of MatCloud), nobody gets a notification of it.</summary>
+    Task<bool> IsOpenAsync(CancellationToken ct = default) => Task.FromResult(true);
+}
+
+public static class FamilyHostExtensions
+{
+    /// <summary>The breadcrumb of a settings page: the host's settings first, when it has a page that leads here.</summary>
+    public static IReadOnlyList<(string Text, string? Url)> SettingsCrumbs(this IFamilyHost host, string settings, string page)
+        => host.SettingsUrl is { } url ? [(settings, url), (page, null)] : [(page, null)];
 }

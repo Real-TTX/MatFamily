@@ -90,7 +90,7 @@ public sealed class PersonDataService(MatFamilyDb db)
         await AddAsync(Of(db.Meals));
         await AddAsync(Of(db.Posts), p => p.Text.Length);
         await AddAsync(Of(db.Comments), c => c.Text.Length);
-        await AddAsync(Of(db.Photos), p => p.Size);
+        await AddAsync(Of(db.Photos).Where(p => db.Circles.IgnoreQueryFilters().Any(c => c.Id == p.CircleId && c.UpdateState != SoftEntity.Deleted)), p => p.Size); // who deletes a circle has the room at once
         return new FamilyUsage(items, bytes, last);
     }
 

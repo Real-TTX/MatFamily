@@ -20,7 +20,7 @@
     <MatFamilyMinor>1</MatFamilyMinor>
 
     <!-- The module MatCloud takes (MatFamily.Domain + MatFamily.Web + MatFamily.CloudModule, one version): SemVer of its own. -->
-    <MatFamilyModuleVersion>1.0.1</MatFamilyModuleVersion>
+    <MatFamilyModuleVersion>1.0.2</MatFamilyModuleVersion>
 
     <!-- MatCloud's module contract the adapter is built against (GitHub Packages, nuget.config): MatCloud checks its major at the start. -->
     <MatCloudModulesVersion>1.7.0</MatCloudModulesVersion>
