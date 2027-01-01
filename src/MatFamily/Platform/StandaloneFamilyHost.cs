@@ -41,7 +41,7 @@ public sealed class StandaloneFamilyHost(IHttpContextAccessor accessor, IConfigu
 
     public string Layout => "_Layout";
 
-    public string SettingsUrl => "/Account";
+    public string? SettingsUrl => "/Account";
 
     public string ConnectionString => ShellDatabase.Connection(configuration);
 

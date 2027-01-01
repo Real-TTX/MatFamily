@@ -92,6 +92,9 @@ public static class AppsApi
         MapLists(circle);
         MapKitchen(circle);
         MapBoard(circle);
+
+        // a path or a method this server does not know: without it the host's fallback policy answers 401, and an app newer than the server would ask to sign in again
+        my.MapFallback("{**path}", () => Fail(ApiFailure.NotFound()));
     }
 
     private static void MapMembers(RouteGroupBuilder circle)
@@ -467,7 +470,7 @@ public static class AppsApi
             _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 600, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     }
 
-    /// <summary>A refused call of the API for apps answers JSON like every other error.</summary>
+    /// <summary>A refused call of the API for apps answers JSON like every other error, in the language the device asks for (it is refused before anybody knows whose it is).</summary>
     public static async ValueTask RejectedAsync(Microsoft.AspNetCore.RateLimiting.OnRejectedContext context, CancellationToken ct)
     {
         var http = context.HttpContext;
@@ -478,6 +481,7 @@ public static class AppsApi
                 pages.Enabled = false;
             }
 
+            CultureInfo.CurrentUICulture = Languages.UiCulture(http.Request.Headers.AcceptLanguage.ToString());
             http.Response.ContentType = "application/json; charset=utf-8";
             await http.Response.WriteAsync(JsonSerializer.Serialize(new { error = "rate_limited", message = Localization.Text.T("Api.Apps.TooMany") }, Json), ct);
         }

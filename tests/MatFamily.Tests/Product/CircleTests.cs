@@ -144,4 +144,39 @@ public sealed class CircleTests(FamilyDb db) : IClassFixture<FamilyDb>
         await f.AsAsync(ben, async s => { await s.GetRequiredService<PersonDataService>().EraseAsync(ben); return 0; });
         Assert.False(await f.AsAsync(ben, s => s.GetRequiredService<MatFamilyDb>().Circles.IgnoreQueryFilters().AnyAsync(c => c.Id == f.CircleId)));
     }
+
+    /// <summary>The host forgot an account without telling MatFamily: the housekeeping erases what is left of it, but never because the host names nobody at all.</summary>
+    [DbFact]
+    public async Task The_housekeeping_erases_who_the_host_no_longer_knows()
+    {
+        var f = await db.NewAsync();
+        var ben = await f.JoinedAsync("Ben", MemberRole.Admin);
+        var host = db.Product.Host.People;
+        var all = host.ToDictionary();
+        Task<int> CleanAsync(int days) => f.AsAsync(ben, async s => (await s.GetRequiredService<FamilyHousekeeping>().CleanUpAsync(DateTime.UtcNow.AddDays(days))).People);
+        Task<bool> HasAsync(long person) => f.AsAsync(ben, s => s.GetRequiredService<MatFamilyDb>().People.AnyAsync(p => p.Id == person));
+        await CleanAsync(2); // whom the tests before left behind
+        try
+        {
+            host.Clear();
+            Assert.Equal(0, await CleanAsync(2));
+            foreach (var (id, person) in all.Where(p => p.Key != f.Anna))
+            {
+                host[id] = person;
+            }
+
+            Assert.Equal(0, await CleanAsync(0)); // made today: the account may not be there yet
+            Assert.True(await HasAsync(f.Anna));
+            Assert.Equal(1, await CleanAsync(2));
+            Assert.Equal((false, true), (await HasAsync(f.Anna), await HasAsync(ben)));
+            Assert.Equal(MemberRole.Admin, await f.DoAsync(ben, (_, c) => Task.FromResult(c.Me.Role)));
+        }
+        finally
+        {
+            foreach (var (id, person) in all)
+            {
+                host[id] = person;
+            }
+        }
+    }
 }

@@ -123,7 +123,12 @@ public sealed class FakeCloud(string connectionString, string dataDirectory, IHt
         module.AddServices(builder.Services);
 
         // the host's limits come after the module's services, as in MatCloud's Program
-        builder.Services.AddRateLimiter(o => o.OnRejected = (_, _) => ValueTask.CompletedTask);
+        builder.Services.AddRateLimiter(o =>
+        {
+            o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            o.OnRejected = async (context, ct) => await context.HttpContext.Response.WriteAsync("MatCloud: zu viele Anfragen.", ct);
+            o.AddFixedWindowLimiter("host", w => (w.PermitLimit, w.Window) = (1, TimeSpan.FromMinutes(5)));
+        });
         var app = builder.Build();
         using (var scope = app.Services.CreateScope())
         {
@@ -139,6 +144,7 @@ public sealed class FakeCloud(string connectionString, string dataDirectory, IHt
         app.UseRateLimiter();
         app.MapRazorPages();
         module.MapEndpoints(app);
+        app.MapGet("/host", () => "MatCloud").AllowAnonymous().RequireRateLimiting("host");
         await app.StartAsync();
         return (app, cloud);
     }

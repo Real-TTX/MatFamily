@@ -48,13 +48,15 @@ Apps: `MatFamilyMobile` (iOS), `MatFamilyDesktop`; both use `/api/apps/v1` (docs
 - **Icons** `Ui.Icon(name)`; colours of members and lists through `Palette.Class(color)` (attributes and classes, no inline styles).
 - **CSP** without inline script and style.
 - **Live**: a change goes through `LiveService`; `js/family.js` sends forms marked `data-mf-live` in the background and takes the parts marked `data-mf-region` (with an id) from the
-  answer. Everything works without the script too. The parts are not replaced while somebody types or has a dialog open.
+  answer. A stream ends after ten minutes (`LiveStream.Longest`) and is opened again, so a removed device meets its 401. Everything works without the script too. The parts are not replaced while somebody types or has a dialog open.
 - **Series**: an event stays one row; `EventChange` holds a single day that was moved or cancelled. "This and following" splits the series. Rules live in `Repeat`, with a test for each.
 - **Roles**: `Admin` runs the circle, `Adult` and `Child` change content, `Child` deletes only their own, `Guest` reads and comments. The services check it (`FamilyContext.CanEdit`, `CanDelete`, `IsAdmin`).
 - **Private events** are visible to those who take part and whoever made them, also in the feed and the API.
-- **Photos** are bytes in the database (one backup is enough), made smaller by the browser, without the data of the camera; only members of the circle can open them.
+- **Photos** are bytes in the database (one backup is enough), made smaller by the browser, without the data of the camera and without what hangs on behind the picture; only members of the circle can open them.
   A cache asks every time (`no-cache` with an `ETag`; 304 only after the rights were checked).
+  A deleted photo goes for good at once, with its bytes; those of a deleted circle rest for 30 days but count for nobody's storage.
 - **Notifications**: `NotificationService` (reminders, what concerns the person, a daily overview), `PushService` (Web Push, only to the known push services).
+  The address of a browser is a secret: it is in no log. Nobody hears anything while the host has switched MatFamily off.
 - **Registration** is closed after the first account; whoever holds an invitation that works may register (`/Join/{token}`, the token is the secret, works once, 7 days).
 - **GDPR**: `PersonDataService` and `AccountDataService` export and erase; a new table with data of a person goes into both.
 - **App API**: a new field goes into `AppRecords`, a new feature gets its name in `features` of `me`; docs/APP-API.md follows.

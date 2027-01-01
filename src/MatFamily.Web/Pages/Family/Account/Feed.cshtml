@@ -4,7 +4,7 @@
 @{
     Layout = "_MatFamilyLayout";
     ViewData["Title"] = L["Feed.Title"].Value;
-    ViewData["Crumbs"] = new List<(string, string?)> { (L["Settings.Title"].Value, Host.SettingsUrl), (L["Feed.Title"].Value, null) };
+    ViewData["Crumbs"] = Host.SettingsCrumbs(L["Settings.Title"].Value, L["Feed.Title"].Value);
     ViewData["PageSub"] = L["Feed.Text", Model.Family.Circle.Name].Value;
     ViewData["Width"] = "narrow";
 }

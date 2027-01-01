@@ -48,6 +48,29 @@ public sealed class AppApiTests(MatFamilyFactory site) : IClassFixture<MatFamily
         Assert.Equal(me, (long)Assert.Single(detail["members"]!.AsArray())!["id"]!);
     }
 
+    /// <summary>What this server does not know is 404 like a record that is not there: 401 would sign out an app that is newer than the server.</summary>
+    [DbFact]
+    public async Task An_unknown_path_or_method_is_not_found()
+    {
+        var (app, circle, _) = await FamilyAsync("Otto");
+        foreach (var (method, path) in new[] { (HttpMethod.Get, "nothing/here"), (HttpMethod.Get, "circles/abc"), (HttpMethod.Get, circle + "/nothing"), (HttpMethod.Patch, "me"), (HttpMethod.Delete, circle + "/home") })
+        {
+            Assert.Equal("not_found", (string)(await SendAsync(app, method, path, expected: HttpStatusCode.NotFound))["error"]!);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await kit.Client().SendAsync(new HttpRequestMessage(method, AppKit.Prefix + path))).StatusCode);
+        }
+    }
+
+    /// <summary>A NUL in what an app sends or looks for is left out: PostgreSQL would refuse it, and that was a 500.</summary>
+    [DbFact]
+    public async Task A_nul_in_a_text_or_a_search_does_no_harm()
+    {
+        var (app, circle, _) = await FamilyAsync("Nils");
+        var made = await SendAsync(app, HttpMethod.Post, circle + "/recipes", new { name = "Waf\0feln", ingredients = "250 g Mehl\0" }, HttpStatusCode.Created);
+        Assert.Contains("Waffeln", made.ToJsonString(), StringComparison.Ordinal);
+        Assert.Single((await GetAsync(app, circle + "/recipes?q=Waff%00")).AsArray());
+        Assert.Single((await GetAsync(app, circle + "/recipes?q=%00")).AsArray());
+    }
+
     [DbFact]
     public async Task A_series_is_made_changed_for_one_day_and_deleted()
     {

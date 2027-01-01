@@ -55,7 +55,7 @@ public sealed class ApiBody
 
         return v.ValueKind switch
         {
-            JsonValueKind.String => v.GetString(),
+            JsonValueKind.String => Fields.Clean(v.GetString()),
             JsonValueKind.Number => v.GetRawText(),
             _ => throw new ApiBodyException(name),
         };
@@ -142,7 +142,7 @@ public sealed class ApiBody
             throw new ApiBodyException(name);
         }
 
-        return v.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() ?? string.Empty : throw new ApiBodyException(name)).ToList();
+        return v.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.String ? Fields.Clean(e.GetString()) ?? string.Empty : throw new ApiBodyException(name)).ToList();
     }
 
     private static long? IdOf(JsonElement v) => v.ValueKind switch

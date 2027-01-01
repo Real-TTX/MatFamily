@@ -4,9 +4,22 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 
 self.addEventListener('fetch', event => {
-  if (event.request.mode !== 'navigate') { return; }
-  event.respondWith(fetch(event.request).catch(() => caches.match('/offline.html', { ignoreSearch: true }).then(page => page || Response.error())));
+  const request = event.request;
+  if (request.mode === 'navigate') {
+    event.respondWith(fetch(request).catch(() => offlinePage(new URL(request.url))));
+  } else if (request.method === 'GET' && ['script', 'style', 'image'].includes(request.destination) && request.url.startsWith(self.location.origin + '/')) {
+    // the offline page is no page of MatCloud's worker, so its script and styles come through here: from the same cache
+    event.respondWith(fetch(request).catch(() => caches.match(request, { ignoreSearch: true }).then(hit => hit || Response.error())));
+  }
 });
+
+// the offline page gets the address it stands for (data-from): MatCloud's offline.js goes back there once the network is there again, as from the pages of MatCloud's own worker
+async function offlinePage(url) {
+  const page = await caches.match('/offline.html', { ignoreSearch: true });
+  if (!page) { return Response.error(); }
+  const from = (url.pathname + url.search).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  return new Response((await page.text()).replace('data-from=""', () => 'data-from="' + from + '"'), { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
 
 // a message is JSON: title, body, url (opened by a click), tag (a new one of the same thing replaces the old)
 self.addEventListener('push', event => {

@@ -155,11 +155,17 @@ async function run(width, colorScheme) {
     await page.evaluate(() => navigator.serviceWorker?.ready.then(() => true));
     if (CLOUD) await page.evaluate(() => navigator.serviceWorker.register('/sw.js').then(r => r.active || new Promise(done => { const w = r.installing || r.waiting; w.onstatechange = () => w.state === 'activated' && done(true); })).then(() => true)); // MatCloud's: it keeps the offline page
     await page.waitForTimeout(500);
+    const before = problems.length;
+    const at = base + PAGES + '/Calendar?view=agenda&member=';
     await context.setOffline(true);
-    await page.goto(base + PAGES + '/Board').catch(() => {});
+    await page.goto(at).catch(() => {});
     check(await (CLOUD ? page.getByRole('heading').count() : page.locator('.mf-offline-page').count()) === 1, 'the offline page without a network');
     await context.setOffline(false);
-    await page.waitForTimeout(800); // the offline page loads the page again by itself
+    if (!CLOUD) await page.reload(); // MatCloud's offline page goes back by itself
+    await page.locator('main .mf-cal, main .mf-agenda, main [data-mf-region]').first().waitFor();
+    check(page.url() === at, 'with the network the same page is there again');
+    await page.waitForTimeout(300);
+    problems.length = before; // without a network every request is an error
   });
 
   await step('the circle goes', async () => {
@@ -169,8 +175,7 @@ async function run(width, colorScheme) {
     check(!(await page.content()).includes(name), 'the circle is gone');
   });
 
-  const errors = problems.filter(p => !/offline|\/Board: Failed to load/.test(p));
-  check(errors.length === 0, `no errors in the console (${[...new Set(errors)].slice(0, 6).join(' | ')})`);
+  check(problems.length === 0, `no errors in the console (${[...new Set(problems)].slice(0, 6).join(' | ')})`);
   await context.close();
   return `-- ${width} px, ${colorScheme}\n${log.join('\n')}`;
 }

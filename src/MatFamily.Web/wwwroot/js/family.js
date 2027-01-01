@@ -223,10 +223,14 @@
   if (!document.querySelector(REGION) || !window.EventSource || !MatFamilyHost.person) { return; }
   var source = null;
   var hiddenAt = 0;
+  // the server ends the stream after some minutes (LiveStream.Longest) or when it restarts, and the browser opens it again by itself: what changed in between is fetched then
+  var lost = false;
   function open() {
     if (source) { return; }
     source = new EventSource(MatFamilyHost.api('/events?tab=' + encodeURIComponent(tab)));
     source.addEventListener('changed', function () { changed(); });
+    source.addEventListener('error', function () { lost = true; });
+    source.addEventListener('open', function () { if (lost) { lost = false; changed(); } });
   }
   function close() { if (source) { source.close(); source = null; } }
   document.addEventListener('visibilitychange', function () {

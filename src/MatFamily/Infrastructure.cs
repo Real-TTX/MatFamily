@@ -169,7 +169,7 @@ public sealed class EmptyStringBinderProvider : Microsoft.AspNetCore.Mvc.ModelBi
             }
 
             bindingContext.ModelState.SetModelValue(bindingContext.ModelName, result);
-            bindingContext.Result = Microsoft.AspNetCore.Mvc.ModelBinding.ModelBindingResult.Success(result.FirstValue ?? string.Empty);
+            bindingContext.Result = Microsoft.AspNetCore.Mvc.ModelBinding.ModelBindingResult.Success(Fields.Clean(result.FirstValue) ?? string.Empty);
             return Task.CompletedTask;
         }
     }

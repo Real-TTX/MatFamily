@@ -27,6 +27,8 @@ public sealed class FamilyModule : ICloudModule
 
     private const string Worker = HomePath + "/sw.js";
 
+    private const string AppApi = "/api/v1/" + Id;
+
     public string AppId => Id;
 
     public string Home => HomePath;
@@ -51,13 +53,19 @@ public sealed class FamilyModule : ICloudModule
         services.AddMatFamilyWeb(o =>
         {
             o.BrowserApi = "/live/" + Id;
-            o.AppApi = "/api/v1/" + Id;
-            o.Feed = "/api/v1/" + Id + "/calendar";
+            o.AppApi = AppApi;
+            o.Feed = AppApi + "/calendar";
             o.Worker = Worker;
         });
 
-        // MatFamily's rate limits (the calls of a device per token, the calendar address per caller) join the host's
+        // MatFamily's rate limits (the calls of a device per token, the calendar address per caller) join the host's. What is refused there answers as docs/APP-API.md says
+        // (rate_limited), every other path as the host does: after the host's own options, which are set later than the services of a module
         services.Configure<RateLimiterOptions>(o => o.AddMatFamilyRateLimits());
+        services.PostConfigure<RateLimiterOptions>(o =>
+        {
+            var host = o.OnRejected;
+            o.OnRejected = (context, ct) => context.HttpContext.Request.Path.StartsWithSegments(AppApi) ? AppsApi.RejectedAsync(context, ct) : host?.Invoke(context, ct) ?? ValueTask.CompletedTask;
+        });
     }
 
     public void ConfigurePages(PageConventionCollection conventions)
@@ -90,7 +98,7 @@ public sealed class FamilyModule : ICloudModule
     public async Task<int> MaintainAsync(IServiceProvider services, CancellationToken ct)
     {
         var cleaned = await services.GetRequiredService<FamilyHousekeeping>().CleanUpAsync(DateTime.UtcNow, ct);
-        return cleaned.Circles + cleaned.Records;
+        return cleaned.Circles + cleaned.Records + cleaned.People;
     }
 
     public Task DeleteDataAsync(IServiceProvider services, long userId, CancellationToken ct) => services.GetRequiredService<PersonDataService>().EraseAsync(userId, ct);

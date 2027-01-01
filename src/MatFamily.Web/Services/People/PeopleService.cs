@@ -16,8 +16,22 @@ public sealed class PeopleService(MatFamilyDb db)
     /// <summary>
     /// The person of an account of the host: made at the first time (with <paramref name="timeZone"/> and <paramref name="language"/>), else its name and address follow
     /// the host's. Answers the person.
+    /// The first requests of an account may come side by side (an app asks several things at once): whoever is second finds the person of the first.
     /// </summary>
     public async Task<Person> EnsureAsync(FamilyPerson account, string? timeZone = null, string? language = null, CancellationToken ct = default)
+    {
+        try
+        {
+            return await EnsureOnceAsync(account, timeZone, language, ct);
+        }
+        catch (DbUpdateException)
+        {
+            db.ChangeTracker.Clear();
+            return await EnsureOnceAsync(account, timeZone, language, ct);
+        }
+    }
+
+    private async Task<Person> EnsureOnceAsync(FamilyPerson account, string? timeZone, string? language, CancellationToken ct)
     {
         var person = await db.People.FirstOrDefaultAsync(p => p.Id == account.Id, ct);
         if (person is null)
