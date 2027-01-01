@@ -7,7 +7,7 @@ public sealed record Picture(byte[] Bytes, string ContentType, int Width, int He
 
 /// <summary>
 /// Reads an uploaded picture without decoding it: only JPEG, PNG and WebP, told by their bytes and not by their name, and rewritten without what a camera adds – the place it
-/// was taken above all. Only the direction to show a JPEG in is kept.
+/// was taken above all. Only the direction to show a JPEG in is kept. What a phone hangs on behind the picture (a smaller one with data of its own, a film) goes too.
 /// </summary>
 public static class Pictures
 {
@@ -33,71 +33,119 @@ public static class Pictures
         }
     }
 
+    /// <summary>
+    /// Segment by segment up to the first end of the picture (FFD9). A progressive one has several scans, each with its data behind it and tables in between. A picture that is cut
+    /// off or damaged behind its first scan header ends there: browsers show what there is of it.
+    /// </summary>
     private static Picture? Jpeg(ReadOnlySpan<byte> b)
     {
-        using var output = new MemoryStream(b.Length);
-        output.Write(b[..2]);
+        using var body = new MemoryStream(b.Length);
         var orientation = 1;
         int width = 0, height = 0;
         var at = 2;
-        var headerAt = output.Position;
-        using var body = new MemoryStream(b.Length);
+        bool started = false, inScan = false; // a scan has begun; its data is what comes next
         while (true)
         {
-            if (b[at] != 0xFF)
+            if (started)
+            {
+                var next = NextMarker(b, at);
+                if (inScan)
+                {
+                    body.Write(b[at..next]);
+                }
+
+                at = next;
+            }
+            else if (b[at] != 0xFF)
             {
                 return null;
             }
 
-            while (b[at + 1] == 0xFF)
+            while (at + 1 < b.Length && b[at + 1] == 0xFF)
             {
                 at++; // fill bytes
             }
 
-            var marker = b[at + 1];
-            var length = BinaryPrimitives.ReadUInt16BigEndian(b[(at + 2)..]);
-            if (length < 2)
+            var length = at + 4 <= b.Length ? BinaryPrimitives.ReadUInt16BigEndian(b[(at + 2)..]) : 0;
+            if (at + 1 >= b.Length || b[at + 1] is 0xD8 or 0xD9 || length < 2 || at + 2 + length > b.Length)
             {
-                return null;
+                if (!started)
+                {
+                    return null;
+                }
+
+                break;
             }
 
+            var marker = b[at + 1];
             var segment = b.Slice(at, length + 2);
-            if (marker is >= 0xC0 and <= 0xCF and not (0xC4 or 0xC8 or 0xCC))
+            if (width == 0 && marker is >= 0xC0 and <= 0xCF and not (0xC4 or 0xC8 or 0xCC))
             {
                 height = BinaryPrimitives.ReadUInt16BigEndian(segment[5..]);
                 width = BinaryPrimitives.ReadUInt16BigEndian(segment[7..]);
             }
 
-            if (marker == 0xE1 && segment.Length > 10 && segment.Slice(4, 6).SequenceEqual("Exif\0\0"u8))
+            if (!started && marker == 0xE1 && segment.Length > 10 && segment.Slice(4, 6).SequenceEqual("Exif\0\0"u8))
             {
                 orientation = Orientation(segment[10..]) ?? orientation;
             }
 
-            // APP0 (JFIF), APP2 (colour profile) and APP14 (how the colours are stored) are needed to show it; the other APPn and comments are not
-            var keep = marker is not (>= 0xE1 and <= 0xEF or 0xFE) || marker is 0xE2 or 0xEE;
-            if (keep)
+            if (IsNeeded(marker, segment[4..]))
             {
                 body.Write(segment);
             }
 
             at += segment.Length;
-            if (marker == 0xDA)
-            {
-                break; // the picture itself follows
-            }
+            inScan = marker == 0xDA;
+            started |= inScan;
         }
 
+        using var output = new MemoryStream((int)body.Length + 40);
+        output.Write([0xFF, 0xD8]);
         if (orientation is > 1 and <= 8)
         {
-            output.Position = headerAt;
             output.Write([0xFF, 0xE1, 0, 34, .. "Exif\0\0"u8, .. "MM\0*"u8, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, (byte)orientation, 0, 0, 0, 0, 0, 0]);
         }
 
         output.Write(body.GetBuffer().AsSpan(0, (int)body.Length));
-        var data = b[at..];
-        var end = data.LastIndexOf([(byte)0xFF, (byte)0xD9]);
-        output.Write(end >= 0 ? data[..(end + 2)] : data);
+        output.Write([0xFF, 0xD9]);
         return orientation is >= 5 and <= 8 ? new Picture(output.ToArray(), "image/jpeg", height, width) : new Picture(output.ToArray(), "image/jpeg", width, height);
+    }
+
+    /// <summary>
+    /// JFIF (APP0), the colour profile (APP2) and how the colours are stored (APP14) are needed to show a JPEG; the other APPn and comments are not. APP2 is also where the list of the
+    /// pictures behind this one is (MPF), which are cut off.
+    /// </summary>
+    private static bool IsNeeded(byte marker, ReadOnlySpan<byte> data) => marker switch
+    {
+        0xE2 => data.StartsWith("ICC_PROFILE\0"u8),
+        0xE0 or 0xEE => true,
+        (>= 0xE1 and <= 0xEF) or 0xFE => false,
+        _ => true,
+    };
+
+    /// <summary>
+    /// The next marker of a segment or of an end. In the data of a scan FF00 is a byte of it and FFD0 to FFD7 are its restart markers; a code no JPEG has (FF01 to FFBF) is a damage in it.
+    /// </summary>
+    private static int NextMarker(ReadOnlySpan<byte> b, int at)
+    {
+        while (b[at..].IndexOf((byte)0xFF) is >= 0 and var step)
+        {
+            at += step;
+            if (at + 1 >= b.Length)
+            {
+                return at;
+            }
+
+            if (b[at + 1] is >= 0xC0 and not (>= 0xD0 and <= 0xD7) and not 0xFF)
+            {
+                return at;
+            }
+
+            at += b[at + 1] == 0xFF ? 1 : 2;
+        }
+
+        return b.Length;
     }
 
     /// <summary>The tag 0x0112 of the first directory of the TIFF block.</summary>
